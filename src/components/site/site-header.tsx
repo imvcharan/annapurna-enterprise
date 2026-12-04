@@ -7,10 +7,10 @@ import styles from "./site-header.module.css";
 
 const navigation = [
   { label: "Services", href: "/services" },
-  { label: "Solutions", href: "/solutions" },
+  { label: "Products & kits", href: "/products" },
+  { label: "Our partners", href: "/partners" },
   { label: "Our impact", href: "/impact" },
   { label: "About us", href: "/about-us" },
-  { label: "Our presence", href: "/#presence" },
 ];
 
 export default function SiteHeader() {

@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import AdminLoginForm from "@/components/admin/admin-login-form";
 import styles from "../admin.module.css";
+
+export const metadata: Metadata = {
+  title: "Admin sign in",
+  alternates: {
+    canonical: "/admin/login",
+  },
+};
 
 export default function AdminLoginPage() {
   return (

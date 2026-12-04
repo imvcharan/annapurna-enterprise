@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ContactIcon from "@/components/site/contact-icon";
 import InquiryForm from "@/components/site/inquiry-form";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
 import type { PageCard, PageSection, SitePage } from "@/lib/site-pages";
@@ -47,11 +48,24 @@ function ActionLink({
 }
 
 function PageHero({ page }: { page: SitePage }) {
+  const isCentered = page.heroVariant === "centered";
+
   return (
-    <section className={styles.hero} aria-labelledby="page-title">
+    <section
+      className={`${styles.hero} ${isCentered ? styles.centeredHero : ""}`}
+      aria-labelledby="page-title"
+    >
       <div className={styles.heroHalo} aria-hidden="true" />
-      <div className={`${styles.container} ${styles.heroGrid}`}>
-        <div className={styles.heroCopy}>
+      <div
+        className={`${styles.container} ${styles.heroGrid} ${
+          isCentered ? styles.centeredHeroGrid : ""
+        }`}
+      >
+        <div
+          className={`${styles.heroCopy} ${
+            isCentered ? styles.centeredHeroCopy : ""
+          }`}
+        >
           <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
@@ -85,34 +99,36 @@ function PageHero({ page }: { page: SitePage }) {
           </div>
         </div>
 
-        <div className={styles.heroVisual}>
-          <div className={styles.heroImage}>
-            <Image
-              src={page.image}
-              alt={page.imageAlt}
-              fill
-              loading="eager"
-              sizes="(max-width: 760px) 100vw, 48vw"
-            />
-            <span className={styles.imageShade} aria-hidden="true" />
-            <span className={styles.heroImageLabel}>{page.imageLabel}</span>
-          </div>
-          <div className={styles.heroNote}>
-            <span className={styles.heroNoteIcon} aria-hidden="true">
-              <svg fill="none" viewBox="0 0 24 24">
-                <path d="M12 3.5 19 7v5.1c0 4.2-2.9 7-7 8.4-4.1-1.4-7-4.2-7-8.4V7l7-3.5Z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
+        {!isCentered && (
+          <div className={styles.heroVisual}>
+            <div className={styles.heroImage}>
+              <Image
+                src={page.image}
+                alt={page.imageAlt}
+                fill
+                loading="eager"
+                sizes="(max-width: 760px) 100vw, 48vw"
+              />
+              <span className={styles.imageShade} aria-hidden="true" />
+              <span className={styles.heroImageLabel}>{page.imageLabel}</span>
+            </div>
+            <div className={styles.heroNote}>
+              <span className={styles.heroNoteIcon} aria-hidden="true">
+                <svg fill="none" viewBox="0 0 24 24">
+                  <path d="M12 3.5 19 7v5.1c0 4.2-2.9 7-7 8.4-4.1-1.4-7-4.2-7-8.4V7l7-3.5Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              <span>
+                <strong>One partner</strong>
+                <small>From sourcing to last-mile delivery</small>
+              </span>
+            </div>
+            <span className={styles.heroIndex} aria-hidden="true">
+              AN / 01
             </span>
-            <span>
-              <strong>One partner</strong>
-              <small>From sourcing to last-mile delivery</small>
-            </span>
           </div>
-          <span className={styles.heroIndex} aria-hidden="true">
-            AN / 01
-          </span>
-        </div>
+        )}
       </div>
     </section>
   );
@@ -154,9 +170,11 @@ function Card({ card }: { card: PageCard }) {
       ) : (
         <div className={styles.cardTop}>
           <span className={styles.cardLabel}>{card.label ?? "Annapurna"}</span>
-          <span className={styles.cardMark} aria-hidden="true">
-            <ArrowIcon />
-          </span>
+          {card.href && (
+            <span className={styles.cardMark} aria-hidden="true">
+              <ArrowIcon />
+            </span>
+          )}
         </div>
       )}
       <div className={styles.cardBody}>
@@ -370,11 +388,7 @@ function ArticleSection({
   );
 }
 
-function ContactSection({
-  section,
-}: {
-  section: Extract<PageSection, { type: "contact" }>;
-}) {
+function ContactSection() {
   return (
     <section className={styles.contactSection} id="contact-form">
       <div className={`${styles.container} ${styles.contactGrid}`}>
@@ -390,7 +404,7 @@ function ContactSection({
           </p>
           <a className={styles.contactDetail} href="tel:+917278210669">
             <span className={styles.contactIcon} aria-hidden="true">
-              ↗
+              <ContactIcon name="phone" />
             </span>
             <span>
               <small>Call us</small>
@@ -402,16 +416,28 @@ function ContactSection({
             href="mailto:annapurnaenterprises1965@gmail.com"
           >
             <span className={styles.contactIcon} aria-hidden="true">
-              @
+              <ContactIcon name="email" />
             </span>
             <span>
               <small>Email</small>
               <strong>annapurnaenterprises1965@gmail.com</strong>
             </span>
           </a>
+          <a
+            className={styles.contactDetail}
+            href="https://wa.me/917278210669"
+          >
+            <span className={styles.contactIcon} aria-hidden="true">
+              <ContactIcon name="whatsapp" />
+            </span>
+            <span>
+              <small>WhatsApp</small>
+              <strong>+91 72782 10669</strong>
+            </span>
+          </a>
           <div className={styles.contactDetail}>
             <span className={styles.contactIcon} aria-hidden="true">
-              ◷
+              <ContactIcon name="clock" />
             </span>
             <span>
               <small>Business hours</small>
@@ -419,14 +445,25 @@ function ContactSection({
             </span>
           </div>
           <div className={styles.officeNote}>
-            <strong>Head office</strong>
-            <span>Bangalore, Karnataka, India</span>
-            <small>
-              Regional offices: Kolkata, Pune, Lucknow, Guwahati, and Patna.
-            </small>
+            <span className={styles.contactIcon} aria-hidden="true">
+              <ContactIcon name="office" />
+            </span>
+            <div>
+              <strong>Head office</strong>
+              <span>Bangalore, Karnataka, India</span>
+            </div>
+          </div>
+          <div className={styles.officeNote}>
+            <span className={styles.contactIcon} aria-hidden="true">
+              <ContactIcon name="location" />
+            </span>
+            <div>
+              <strong>Regional offices</strong>
+              <small>Kolkata, Pune, Lucknow, Guwahati, and Patna.</small>
+            </div>
           </div>
         </div>
-        <InquiryForm quote={section.quote} />
+        <InquiryForm />
       </div>
     </section>
   );
@@ -468,7 +505,7 @@ function renderSection(section: PageSection, index: number) {
     case "article":
       return <ArticleSection key={key} section={section} />;
     case "contact":
-      return <ContactSection key={key} section={section} />;
+      return <ContactSection key={key} />;
     case "cta":
       return <CtaSection key={key} section={section} />;
     default:

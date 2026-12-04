@@ -6,14 +6,16 @@ import HeroSlider from "@/components/site/hero-slider";
 import IndiaPresenceMap from "@/components/site/india-presence-map";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
 import TestimonialCarousel from "@/components/site/testimonial-carousel";
+import JsonLd from "@/components/site/json-ld";
 import { getSiteContent } from "@/lib/site-content";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
 import styles from "./page.module.css";
 
 const metrics = [
-  { value: "15+", label: "states covered" },
+  { value: "22+", label: "states covered" },
   { value: "50+", label: "NGO partnerships" },
   { value: "2-3 days", label: "average delivery" },
-  { value: "10,000+", label: "kits delivered" },
+  { value: "1,00,000+", label: "kits delivered" },
 ];
 
 const services = [
@@ -442,8 +444,24 @@ async function HomePageContent() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<main className={styles.main} id="main-content" />}>
-      <HomePageContent />
-    </Suspense>
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "@id": `${SITE_URL}/#webpage`,
+          url: SITE_URL,
+          name: HOME_TITLE,
+          description: HOME_DESCRIPTION,
+          isPartOf: {
+            "@id": `${SITE_URL}/#website`,
+          },
+          inLanguage: "en-IN",
+        }}
+      />
+      <Suspense fallback={<main className={styles.main} id="main-content" />}>
+        <HomePageContent />
+      </Suspense>
+    </>
   );
 }

@@ -4,29 +4,25 @@ import { useActionState } from "react";
 import { submitInquiry } from "@/app/actions";
 import styles from "./inquiry-form.module.css";
 
-type InquiryFormProps = {
-  quote?: boolean;
-};
-
-export default function InquiryForm({ quote = false }: InquiryFormProps) {
-  const action = submitInquiry.bind(null, quote);
-  const [state, formAction, pending] = useActionState(action, {});
+export default function InquiryForm() {
+  const [state, formAction, pending] = useActionState(submitInquiry, {});
 
   return (
     <form className={styles.form} action={formAction}>
       <div className={styles.formHeading}>
-        <p>{quote ? "Start a quote" : "Send us a message"}</p>
-        <h3>{quote ? "Tell us what you need." : "How can we help?"}</h3>
+        <p>Send us a message</p>
+        <h3>How can we help?</h3>
       </div>
       <div className={styles.fieldGrid}>
         <label>
           <span>Name *</span>
-          <input autoComplete="name" name="name" required />
+          <input autoComplete="name" maxLength={120} name="name" required />
         </label>
         <label>
           <span>Email *</span>
           <input
             autoComplete="email"
+            maxLength={254}
             name="email"
             required
             type="email"
@@ -34,26 +30,22 @@ export default function InquiryForm({ quote = false }: InquiryFormProps) {
         </label>
         <label>
           <span>Phone</span>
-          <input autoComplete="tel" name="phone" type="tel" />
+          <input autoComplete="tel" maxLength={40} name="phone" type="tel" />
         </label>
         <label>
-          <span>{quote ? "Product or service *" : "Subject *"}</span>
+          <span>Subject *</span>
           <input
-            name={quote ? "requirement" : "subject"}
+            name="subject"
+            maxLength={160}
             required
-            placeholder={quote ? "e.g. relief kits, logistics..." : ""}
+            placeholder="e.g. product quote, CSR partnership, support..."
           />
         </label>
-        {quote && (
-          <label>
-            <span>Quantity or delivery location</span>
-            <input name="subject" placeholder="Optional" />
-          </label>
-        )}
         <label className={styles.messageField}>
-          <span>{quote ? "Tell us about your requirement *" : "Message *"}</span>
+          <span>Message *</span>
           <textarea
             name="message"
+            maxLength={5000}
             required
             rows={4}
             placeholder="Share a little about your program and timeline."
@@ -75,11 +67,7 @@ export default function InquiryForm({ quote = false }: InquiryFormProps) {
           Your details are sent securely to the Annapurna Enterprises team.
         </p>
         <button disabled={pending} type="submit">
-          {pending
-            ? "Sending..."
-            : quote
-              ? "Send my quote request"
-              : "Send my message"}
+          {pending ? "Sending..." : "Send my message"}
           <span aria-hidden="true">↗</span>
         </button>
       </div>

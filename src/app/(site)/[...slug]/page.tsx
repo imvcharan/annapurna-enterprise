@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import MarketingPage, {
   MarketingPageFallback,
 } from "@/components/site/marketing-page";
+import JsonLd from "@/components/site/json-ld";
+import { getCanonicalPath, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { getSitePage, sitePages } from "@/lib/site-pages";
 
 type RouteProps = {
   params: Promise<{ slug: string[] }>;
 };
+
+function redirectLegacyQuoteRoute(slug: string[]) {
+  if (slug.join("/") === "request-quote") {
+    permanentRedirect("/contact");
+  }
+}
 
 export function generateStaticParams() {
   return Object.keys(sitePages).map((slug) => ({
@@ -20,27 +28,103 @@ export async function generateMetadata({
   params,
 }: RouteProps): Promise<Metadata> {
   const { slug } = await params;
+  redirectLegacyQuoteRoute(slug);
   const page = getSitePage(slug);
 
   if (!page) {
-    return { title: "Page not found" };
+    return {
+      title: "Page not found",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
   }
 
+  const title = `${page.title} ${page.accent}`.replace(/\s+/g, " ").trim();
+  const canonicalPath = getCanonicalPath(slug.join("/"));
+
   return {
-    title: page.eyebrow,
+    title,
     description: page.description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      type: "website",
+      url: canonicalPath,
+      siteName: SITE_NAME,
+      title: `${title} | ${SITE_NAME}`,
+      description: page.description,
+      images: [
+        {
+          url: page.image,
+          alt: page.imageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${SITE_NAME}`,
+      description: page.description,
+      images: [page.image],
+    },
   };
 }
 
 async function ResolvedContentPage({ params }: RouteProps) {
   const { slug } = await params;
+  redirectLegacyQuoteRoute(slug);
   const page = getSitePage(slug);
 
   if (!page) {
     notFound();
   }
 
-  return <MarketingPage page={page} />;
+  const path = getCanonicalPath(slug.join("/"));
+  const pageUrl = new URL(path, SITE_URL).toString();
+  const title = `${page.title} ${page.accent}`.replace(/\s+/g, " ").trim();
+
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "@id": `${pageUrl}#webpage`,
+          url: pageUrl,
+          name: title,
+          description: page.description,
+          isPartOf: {
+            "@id": `${SITE_URL}/#website`,
+          },
+          primaryImageOfPage: {
+            "@type": "ImageObject",
+            url: new URL(page.image, SITE_URL).toString(),
+          },
+          inLanguage: "en-IN",
+          breadcrumb: {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: SITE_URL,
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: title,
+                item: pageUrl,
+              },
+            ],
+          },
+        }}
+      />
+      <MarketingPage page={page} />
+    </>
+  );
 }
 
 export default function ContentPage({ params }: RouteProps) {

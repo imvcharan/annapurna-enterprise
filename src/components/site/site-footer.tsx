@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import ContactIcon from "./contact-icon";
 import styles from "./site-footer.module.css";
 
 const serviceLinks = [
@@ -79,14 +80,39 @@ export default function SiteFooter() {
 
             <div className={styles.contactColumn}>
               <h3>Talk to our team</h3>
-              <a href="mailto:annapurnaenterprises1965@gmail.com">
+              <a
+                className={styles.contactItem}
+                href="mailto:annapurnaenterprises1965@gmail.com"
+              >
+                <ContactIcon name="email" />
                 annapurnaenterprises1965@gmail.com
               </a>
-              <p>
-                Head office: Bangalore, Karnataka
-                <br />
-                Regional offices: Kolkata, Pune, Lucknow, Guwahati &amp; Patna
-              </p>
+              <div className={styles.contactItem}>
+                <ContactIcon name="office" />
+                <span>Head office: Bangalore, Karnataka</span>
+              </div>
+              <div className={styles.contactItem}>
+                <ContactIcon name="location" />
+                <span>
+                  Regional offices: Kolkata, Pune, Lucknow, Guwahati &amp; Patna
+                </span>
+              </div>
+              <a
+                aria-label="Call Annapurna Enterprises at +91 72782 10669"
+                className={styles.contactItem}
+                href="tel:+917278210669"
+              >
+                <ContactIcon name="phone" />
+                +91 72782 10669
+              </a>
+              <a
+                aria-label="Message Annapurna Enterprises on WhatsApp at +91 72782 10669"
+                className={styles.contactItem}
+                href="https://wa.me/917278210669"
+              >
+                <ContactIcon name="whatsapp" />
+                +91 72782 10669
+              </a>
             </div>
           </div>
         </div>

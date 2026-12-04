@@ -195,11 +195,22 @@
   color: #d1e8a4;
 }
 
-.contactColumn p {
-  margin: 0.2rem 0 0;
+.contactItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
   color: #c9d9cc;
   font-size: 0.82rem;
-  line-height: 1.75;
+  line-height: 1.55;
+  text-decoration: none;
+}
+
+.contactItem svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  margin-top: 0.12rem;
+  color: #d1e8a4;
 }
 
 .bottom {

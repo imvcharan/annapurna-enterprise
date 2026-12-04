@@ -199,6 +199,40 @@
   font-weight: 650;
 }
 
+.centeredHero {
+  padding: 2rem 1.5rem;
+}
+
+.heroGrid.centeredHeroGrid {
+  min-height: 22rem;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.centeredHeroCopy {
+  width: 100%;
+  max-width: 56rem;
+  padding-bottom: 0;
+  text-align: center;
+}
+
+.centeredHeroCopy .breadcrumbs,
+.centeredHeroCopy .eyebrow,
+.centeredHeroCopy .heroActions,
+.centeredHeroCopy .heroFootnote {
+  justify-content: center;
+}
+
+.centeredHeroCopy h1 {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.centeredHeroCopy .heroDescription {
+  margin-right: auto;
+  margin-left: auto;
+}
+
 .heroRule {
   width: 1.65rem;
   height: 1px;
@@ -873,8 +907,11 @@
   border-radius: 50%;
   background: #fff;
   color: var(--color-forest);
-  font-size: 1rem;
-  font-weight: 800;
+}
+
+.contactIcon svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .contactDetail small,
@@ -896,13 +933,24 @@
 
 .officeNote {
   display: grid;
-  gap: 0.3rem;
+  align-items: start;
+  grid-template-columns: auto 1fr;
+  gap: 0.65rem;
   margin-top: 1.2rem;
   padding: 1rem 1.1rem;
   border-left: 2px solid var(--color-lime);
   background: #edf4e8;
   color: var(--color-forest-deep);
   font-size: 0.74rem;
+}
+
+.officeNote > div {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.officeNote > div > span {
+  line-height: 1.5;
 }
 
 .officeNote small {
@@ -1173,5 +1221,15 @@
   .cardImage img,
   .cardLink svg {
     transition: none;
+  }
+}
+
+.hero.centeredHero {
+  padding: 2rem 1.5rem;
+}
+
+@media (max-width: 560px) {
+  .hero.centeredHero {
+    padding: 2rem 1rem;
   }
 }

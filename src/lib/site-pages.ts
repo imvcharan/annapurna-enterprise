@@ -61,7 +61,6 @@ export type PageSection =
     }
   | {
       type: "contact";
-      quote?: boolean;
     }
   | {
       type: "cta";
@@ -73,6 +72,7 @@ export type PageSection =
     };
 
 export type SitePage = {
+  heroVariant?: "centered";
   title: string;
   accent: string;
   eyebrow: string;
@@ -139,7 +139,6 @@ const productCards: PageCard[] = [
     image: "/images/education-kits.jpeg",
     alt: "Students taking part in a community learning program",
     label: "Learn & grow",
-    href: "/product/education-kits",
   },
   {
     title: "Livelihood kits",
@@ -147,13 +146,11 @@ const productCards: PageCard[] = [
     image: "/images/ration-kits.jpeg",
     alt: "Ration staples prepared for community distribution",
     label: "Everyday essentials",
-    href: "/request-quote",
   },
   {
     title: "Medical supplies",
     description: "Medical equipment and surgical kits for relief operations.",
     label: "Health & care",
-    href: "/request-quote",
   },
   {
     title: "Disaster relief kits",
@@ -161,7 +158,6 @@ const productCards: PageCard[] = [
     image: "/images/flood-relief-distribution.jpeg",
     alt: "Supplies gathered for a flood relief program",
     label: "Ready for response",
-    href: "/services#disaster-relief",
   },
   {
     title: "Solar products",
@@ -169,13 +165,11 @@ const productCards: PageCard[] = [
     image: "/images/solar-products.jpeg",
     alt: "Solar products ready for distribution",
     label: "Sustainable energy",
-    href: "/request-quote",
   },
   {
     title: "Shelter kits",
     description: "Tents, tarpaulins, rope, and blankets for emergency shelter.",
     label: "Safe shelter",
-    href: "/request-quote",
   },
 ];
 
@@ -233,7 +227,7 @@ const productsPage: SitePage = {
   image: "/images/education-kits.jpeg",
   imageAlt: "Students participating in a community education program",
   imageLabel: "Essentials for every program",
-  primaryAction: { label: "Request a custom quote", href: "/request-quote" },
+  primaryAction: { label: "Contact our team", href: "/contact" },
   secondaryAction: { label: "Explore our services", href: "/services" },
   sections: [
     {
@@ -307,8 +301,8 @@ export const sitePages: Record<string, SitePage> = {
     imageAlt: "Relief supplies prepared during a community response program",
     imageLabel: "Built for the moment that matters",
     primaryAction: {
-      label: "Request a quote",
-      href: "/request-quote",
+      label: "Contact our team",
+      href: "/contact",
     },
     secondaryAction: {
       label: "See how we work",
@@ -321,8 +315,21 @@ export const sitePages: Record<string, SitePage> = {
         title: "Support for every step.",
         intro:
           "Choose the service that fits your program. Our team can combine capabilities around your needs and timeline.",
-        cards: serviceCards,
-        columns: 2,
+        cards: [
+          ...serviceCards,
+          {
+            title: "Monthly ration supplies",
+            description:
+              "Scheduled ration supplies for ashrams and welfare organizations, with quantities and delivery plans tailored to the people they support.",
+            image: "/images/ration-kits.jpeg",
+            alt: "Essential food items arranged for a monthly ration supply",
+            label: "Recurring community support",
+            id: "monthly-ration-supplies",
+            href: "/contact",
+            linkLabel: "Contact our team",
+          },
+        ],
+        columns: 3,
       },
       {
         type: "steps",
@@ -481,7 +488,7 @@ export const sitePages: Record<string, SitePage> = {
     image: "/images/ration-kits.jpeg",
     imageAlt: "Food essentials arranged for a community program",
     imageLabel: "Quality essentials · Program-ready",
-    primaryAction: { label: "Plan your procurement", href: "/request-quote" },
+    primaryAction: { label: "Discuss your requirements", href: "/contact" },
     secondaryAction: { label: "Browse products", href: "/products" },
     sections: [
       {
@@ -538,8 +545,8 @@ export const sitePages: Record<string, SitePage> = {
         title: "Tell us what your program needs.",
         description:
           "Share your product list, quantities, and timeline to plan the next step.",
-        action: "Request a procurement quote",
-        href: "/request-quote",
+        action: "Contact our team",
+        href: "/contact",
       },
     ],
   },
@@ -552,7 +559,7 @@ export const sitePages: Record<string, SitePage> = {
     image: "/images/flood-relief-assam.png",
     imageAlt: "Relief supply chain, packaging, and community distribution",
     imageLabel: "From dispatch to doorstep",
-    primaryAction: { label: "Plan a delivery", href: "/request-quote" },
+    primaryAction: { label: "Plan a delivery", href: "/contact" },
     secondaryAction: { label: "Explore all services", href: "/services" },
     sections: [
       {
@@ -686,10 +693,10 @@ export const sitePages: Record<string, SitePage> = {
         type: "stats",
         eyebrow: "Our work at a glance",
         items: [
-          { value: "15+", label: "States covered" },
+          { value: "22+", label: "States covered" },
           { value: "50+", label: "NGO partnerships" },
           { value: "2–3 days", label: "Average delivery" },
-          { value: "10,000+", label: "Kits delivered" },
+          { value: "1,00,000+", label: "Kits delivered" },
         ],
       },
     ],
@@ -802,7 +809,7 @@ export const sitePages: Record<string, SitePage> = {
     image: "/images/ration-kits.jpeg",
     imageAlt: "Food essentials prepared for a community program",
     imageLabel: "Sourcing · Supply · Delivery",
-    primaryAction: { label: "Plan your program", href: "/request-quote" },
+    primaryAction: { label: "Discuss your program", href: "/contact" },
     secondaryAction: { label: "Browse products", href: "/products" },
     sections: [
       {
@@ -912,7 +919,7 @@ export const sitePages: Record<string, SitePage> = {
         type: "stats",
         eyebrow: "Our impact by numbers",
         items: [
-          { value: "15+", label: "States covered" },
+          { value: "22+", label: "States covered" },
           { value: "50+", label: "NGO partnerships" },
           { value: "10,000+", label: "Lives impacted" },
           { value: "2–3 days", label: "Average delivery" },
@@ -953,105 +960,209 @@ export const sitePages: Record<string, SitePage> = {
     ],
   },
   "csr-collaboration": {
-    title: "Extraordinary CSR",
-    accent: "collaborations.",
+    title: "Make purpose",
+    accent: "visible in communities.",
     eyebrow: "CSR collaboration",
     description:
-      "Bold, measurable partnerships that connect business purpose with community needs and lasting outcomes.",
+      "Build CSR initiatives with local partners—from clean energy and education to women’s livelihoods and community resilience. We help shape each programme, coordinate implementation, and report on progress.",
     image: "/images/education-kits.jpeg",
-    imageAlt: "Students engaged in a community learning program",
-    imageLabel: "Purpose-led programs",
-    primaryAction: { label: "Discuss your project", href: "/contact" },
-    secondaryAction: { label: "See our impact", href: "/impact" },
+    imageAlt: "Students taking part in a digital classroom program",
+    imageLabel: "Co-create · Deliver · Measure",
+    primaryAction: { label: "Build a CSR programme", href: "/contact" },
+    secondaryAction: { label: "Explore our impact", href: "/impact" },
     sections: [
       {
         type: "cards",
-        eyebrow: "What makes a strong partnership",
-        title: "Purpose, partnership, proof.",
+        eyebrow: "The partnership",
+        title: "From first idea to measurable progress.",
+        intro:
+          "Bring your goals, community insight, and delivery partners together in one practical plan.",
         cards: [
           {
             title: "Purpose-led design",
             description:
-              "Connect business values with community needs and meaningful outcomes.",
+              "Shape programmes around local priorities and your organisation’s CSR objectives.",
             label: "01",
           },
           {
             title: "Collaborative partnerships",
             description:
-              "Bring businesses, NGOs, and local leaders together for sustained change.",
+              "Coordinate businesses, NGOs, suppliers, and community leaders around shared outcomes.",
             label: "02",
           },
           {
             title: "Impact clarity",
             description:
-              "Use transparent monitoring, clear reporting, and measurable results.",
+              "Agree on practical milestones and transparent updates from planning through delivery.",
             label: "03",
           },
           {
-            title: "Innovative programs",
+            title: "Responsible delivery",
             description:
-              "Design programs that respond to communities and create meaningful results.",
+              "Keep roles clear, involve community partners, and report progress from planning through review.",
             label: "04",
           },
         ],
         columns: 2,
       },
       {
+        type: "stats",
+        eyebrow: "Our reach",
+        title: "A network built to deliver.",
+        items: [
+          { value: "22+", label: "States covered" },
+          { value: "50+", label: "NGO partnerships" },
+          { value: "1,00,000+", label: "Kits delivered" },
+          { value: "2–3 days", label: "Average delivery" },
+        ],
+      },
+      {
+        type: "cards",
+        eyebrow: "Where we can work together",
+        title: "Programmes for resilient, thriving communities.",
+        intro:
+          "Choose a focus area or combine several into a coordinated, locally relevant CSR programme.",
+        cards: [
+          {
+            title: "Solar & sustainability",
+            description:
+              "Explore solar-powered solutions, energy access, and practical sustainability initiatives shaped around local priorities.",
+            image: "/images/solar-products.jpeg",
+            alt: "Solar panels and solar-powered equipment prepared for a community program",
+            label: "Climate action",
+          },
+          {
+            title: "Tree plantation",
+            description:
+              "Support native tree planting and community stewardship to nurture greener, more climate-resilient places.",
+            label: "Environment",
+          },
+          {
+            title: "School renovation & science labs",
+            description:
+              "Improve learning spaces with school upgrades, science-lab equipment, and hands-on STEM learning support.",
+            image: "/images/education-kits.jpeg",
+            alt: "Students learning together in a digital classroom",
+            label: "Better learning spaces",
+          },
+          {
+            title: "Ration supplies",
+            description:
+              "Design CSR-led food-security initiatives with local NGOs, matching essential support to assessed community needs.",
+            image: "/images/ration-kits.jpeg",
+            alt: "Essential food items arranged for ration-kit distribution",
+            label: "Community essentials",
+          },
+          {
+            title: "Emergency disaster relief response",
+            description:
+              "Support CSR-funded preparedness and relief programmes with trusted NGOs, shaped around local risk and recovery needs.",
+            image: "/images/flood-relief-distribution.jpeg",
+            alt: "Relief supplies being prepared for flood-affected communities",
+            label: "Rapid response",
+          },
+          {
+            title: "Women’s empowerment",
+            description:
+              "Support women’s health, skills, and livelihood opportunities in collaboration with trusted local partners.",
+            image: "/images/livelihood-kits.jpeg",
+            alt: "Hygiene essentials included in a community support kit",
+            label: "Opportunity & wellbeing",
+          },
+          {
+            title: "Educational development",
+            description:
+              "Invest in digital learning, educational materials, scholarships, and programmes that help students thrive.",
+            image: "/images/campaign-photo.png",
+            alt: "Community learning program supported by partner organizations",
+            label: "Learning for the future",
+          },
+        ],
+        columns: 3,
+      },
+      {
         type: "steps",
-        eyebrow: "What we deliver",
-        title: "A tailored journey from strategy to impact.",
+        eyebrow: "How we work",
+        title: "A clear path from commitment to community impact.",
+        intro:
+          "A collaborative process keeps the programme grounded, coordinated, and accountable.",
         items: [
           {
             number: "01",
-            title: "Strategic roadmap",
+            title: "Listen & define",
             description:
-              "Identify priorities, stakeholder roles, and measurable goals.",
+              "Understand community priorities, geography, timelines, and intended outcomes.",
           },
           {
             number: "02",
-            title: "Program delivery",
+            title: "Co-design",
             description:
-              "Coordinate implementation, community activation, and on-ground execution.",
+              "Build a practical plan with clear responsibilities, partners, and milestones.",
           },
           {
             number: "03",
-            title: "Impact reporting",
+            title: "Deliver together",
             description:
-              "Share progress and data-backed reporting for internal teams and stakeholders.",
+              "Activate the programme with local NGOs and community teams, keeping participation and intended outcomes at the centre.",
+          },
+          {
+            number: "04",
+            title: "Review & report",
+            description:
+              "Share progress, learnings, and outcome updates with your team and stakeholders.",
           },
         ],
       },
       {
         type: "cards",
-        eyebrow: "Partnership themes",
-        title: "Focus areas for shared progress.",
+        eyebrow: "Connected outcomes",
+        title: "Progress that reaches beyond one project.",
+        intro:
+          "Well-designed CSR programmes can support healthier, more capable, and more resilient communities.",
         cards: [
           {
             title: "Health & wellness",
             description:
-              "Health camps, community screenings, and wellness programs.",
+              "Strengthen wellbeing through access to essential supplies and community-led health initiatives.",
           },
           {
             title: "Education & skills",
             description:
-              "Scholarships, digital learning, and livelihood training.",
+              "Help learners build knowledge and practical skills for a changing future.",
           },
           {
             title: "Environment & conservation",
             description:
-              "Sustainability projects, tree planting, and eco-solutions.",
+              "Support responsible resource use, greener spaces, and local environmental action.",
           },
           {
             title: "Economic empowerment",
             description:
-              "Income support, market access, and entrepreneurship programs.",
+              "Create pathways to skills, livelihoods, and greater economic participation.",
           },
         ],
         columns: 2,
       },
+      {
+        type: "partners",
+        eyebrow: "Stronger through partnership",
+        title: "Local insight. Shared purpose. Wider reach.",
+        intro:
+          "We work with NGOs, community organizations, businesses, and local leaders to shape programmes around real needs.",
+      },
+      {
+        type: "cta",
+        eyebrow: "Let’s build something meaningful",
+        title: "Start with a community need.",
+        description:
+          "Share your CSR goals, focus areas, and timeline. We’ll help shape a practical next step with the right partners and delivery plan.",
+        action: "Discuss a CSR programme",
+        href: "/contact",
+      },
     ],
   },
   contact: {
+    heroVariant: "centered",
     title: "Let’s talk about",
     accent: "your requirement.",
     eyebrow: "Contact Annapurna",
@@ -1061,21 +1172,8 @@ export const sitePages: Record<string, SitePage> = {
     imageAlt: "Annapurna Enterprises community relief work",
     imageLabel: "Our team is ready to assist",
     primaryAction: { label: "Call +91 72782 10669", href: "tel:+917278210669" },
-    secondaryAction: { label: "Request a quote", href: "/request-quote" },
+    secondaryAction: { label: "Send a message", href: "#contact-form" },
     sections: [{ type: "contact" }],
-  },
-  "request-quote": {
-    title: "Let’s plan your",
-    accent: "next delivery.",
-    eyebrow: "Request a quote",
-    description:
-      "Tell us what your program needs. Share the products, quantities, and delivery details, and our team will follow up.",
-    image: "/images/ration-kits.jpeg",
-    imageAlt: "Food essentials prepared for a community support kit",
-    imageLabel: "Custom quantities · NGO pricing",
-    primaryAction: { label: "Call +91 72782 10669", href: "tel:+917278210669" },
-    secondaryAction: { label: "View products", href: "/products" },
-    sections: [{ type: "contact", quote: true }],
   },
   "product/education-kits": {
     title: "Tools for learning.",
@@ -1086,7 +1184,7 @@ export const sitePages: Record<string, SitePage> = {
     image: "/images/education-kits.jpeg",
     imageAlt: "Students participating in a community learning program",
     imageLabel: "Education & learning",
-    primaryAction: { label: "Customize an education kit", href: "/request-quote" },
+    primaryAction: { label: "Discuss an education kit", href: "/contact" },
     secondaryAction: { label: "Back to all products", href: "/products" },
     sections: [
       {
@@ -1217,7 +1315,7 @@ export const sitePages: Record<string, SitePage> = {
     image: "/images/flood-relief-assam.png",
     imageAlt: "Disaster relief supply chain and community support",
     imageLabel: "Assam · Gujarat · Odisha",
-    primaryAction: { label: "Discuss bulk relief supplies", href: "/request-quote" },
+    primaryAction: { label: "Discuss bulk relief supplies", href: "/contact" },
     secondaryAction: { label: "All impact stories", href: "/impact" },
     sections: [
       {
