@@ -90,8 +90,8 @@ const serviceCards: PageCard[] = [
     title: "Disaster relief solutions",
     description:
       "Immediate relief materials including food kits, hygiene kits, shelter kits, and emergency supplies.",
-    image: "/images/flood-relief-distribution.jpeg",
-    alt: "Relief supplies being prepared for a community program",
+    image: "/images/disaster-relief-solutions.png",
+    alt: "Disaster relief kits and emergency supplies at a response center",
     label: "Rapid response",
     id: "disaster-relief",
     href: "/disaster-relief-supplies",
@@ -101,8 +101,8 @@ const serviceCards: PageCard[] = [
     title: "NGO procurement solutions",
     description:
       "End-to-end procurement of quality products tailored to NGO needs, with bulk discounts and flexible terms.",
-    image: "/images/ration-kits.jpeg",
-    alt: "Food essentials arranged for a community support kit",
+    image: "/images/ngo-procurement-solutions.png",
+    alt: "NGO procurement supplies organized for reliable sourcing",
     label: "Program-ready sourcing",
     id: "ngo-procurement",
     href: "/ngo-procurement",
@@ -112,8 +112,8 @@ const serviceCards: PageCard[] = [
     title: "Logistics & distribution",
     description:
       "Efficient pan-India logistics, last-mile delivery, real-time tracking, and reliable courier partners.",
-    image: "/images/flood-relief-assam.png",
-    alt: "Relief supply-chain case study showing packing and distribution",
+    image: "/images/logistics-distribution.png",
+    alt: "Annapurna Enterprises logistics warehouse and distribution fleet",
     label: "Last-mile delivery",
     id: "logistics-distribution",
     href: "/logistics-distribution",
@@ -123,8 +123,8 @@ const serviceCards: PageCard[] = [
     title: "CSR support",
     description:
       "Support for planning, executing, and measuring the impact of comprehensive CSR initiatives.",
-    image: "/images/education-kits.jpeg",
-    alt: "Students taking part in a community learning program",
+    image: "/images/csr-support.png",
+    alt: "Community education and sustainable development CSR activities",
     label: "From plan to impact",
     id: "csr-support",
     href: "/csr-collaboration",
@@ -136,39 +136,43 @@ const productCards: PageCard[] = [
   {
     title: "Education kits",
     description: "Smart TVs, stationery, and sports kits for learning programs.",
-    image: "/images/education-kits.jpeg",
-    alt: "Students taking part in a community learning program",
+    image: "/images/education-kits.png",
+    alt: "Education and STEM learning kits for school programs",
     label: "Learn & grow",
   },
   {
     title: "Livelihood kits",
     description: "Ration kits, monthly supplies, and hygiene essentials.",
-    image: "/images/ration-kits.jpeg",
-    alt: "Ration staples prepared for community distribution",
+    image: "/images/livelihood-kits.png",
+    alt: "Livelihood kits and tools for community programs",
     label: "Everyday essentials",
   },
   {
     title: "Medical supplies",
     description: "Medical equipment and surgical kits for relief operations.",
+    image: "/images/medical-kits.png",
+    alt: "Annapurna Enterprises medical kits for first responders",
     label: "Health & care",
   },
   {
     title: "Disaster relief kits",
     description: "Food, hygiene, and shelter essentials for emergencies.",
-    image: "/images/flood-relief-distribution.jpeg",
-    alt: "Supplies gathered for a flood relief program",
+    image: "/images/disaster-relief-kits.png",
+    alt: "Emergency disaster relief kits and response supplies",
     label: "Ready for response",
   },
   {
     title: "Solar products",
     description: "Solar street lights, lamps, and torches.",
-    image: "/images/solar-products.jpeg",
-    alt: "Solar products ready for distribution",
+    image: "/images/solar-product-supply.png",
+    alt: "Solar panels, lights, and sustainable energy products",
     label: "Sustainable energy",
   },
   {
     title: "Shelter kits",
     description: "Tents, tarpaulins, rope, and blankets for emergency shelter.",
+    image: "/images/shelter-kits.png",
+    alt: "Emergency shelter kits with essential supplies",
     label: "Safe shelter",
   },
 ];
@@ -224,8 +228,8 @@ const productsPage: SitePage = {
   eyebrow: "Our products & kits",
   description:
     "Browse ready-to-ship categories for disaster relief, healthcare, education, livelihood, and sustainable energy.",
-  image: "/images/education-kits.jpeg",
-  imageAlt: "Students participating in a community education program",
+  image: "/images/products-hero.png",
+  imageAlt: "Relief supplies, health services, education, livelihoods, and solar programs",
   imageLabel: "Essentials for every program",
   primaryAction: { label: "Contact our team", href: "/contact" },
   secondaryAction: { label: "Explore our services", href: "/services" },
@@ -297,8 +301,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Our services",
     description:
       "From emergency relief to ongoing CSR programs, we bring procurement, logistics, and on-ground support together.",
-    image: "/images/flood-relief-distribution.jpeg",
-    imageAlt: "Relief supplies prepared during a community response program",
+    image: "/images/solution-for-every-need.png",
+    imageAlt: "Community programs supporting food security, healthcare, livelihoods, and education",
     imageLabel: "Built for the moment that matters",
     primaryAction: {
       label: "Contact our team",
@@ -321,8 +325,8 @@ export const sitePages: Record<string, SitePage> = {
             title: "Monthly ration supplies",
             description:
               "Scheduled ration supplies for ashrams and welfare organizations, with quantities and delivery plans tailored to the people they support.",
-            image: "/images/ration-kits.jpeg",
-            alt: "Essential food items arranged for a monthly ration supply",
+            image: "/images/monthly-ration-supplies.png",
+            alt: "Monthly ration supplies prepared for community distribution",
             label: "Recurring community support",
             id: "monthly-ration-supplies",
             href: "/contact",
@@ -707,8 +711,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Our partners",
     description:
       "We work with NGOs, corporate partners, and organizations committed to creating lasting social change.",
-    image: "/images/flood-relief-assam.png",
-    imageAlt: "Relief work and community support in Assam",
+    image: "/images/social-impact.png",
+    imageAlt: "Women harvesting vegetables in an Annapurna community agriculture program",
     imageLabel: "50+ NGO partnerships",
     primaryAction: { label: "Become a partner", href: "/contact" },
     secondaryAction: {
@@ -876,8 +880,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Impact stories",
     description:
       "Explore community programs across disaster response, education, and livelihood—and the work behind each one.",
-    image: "/images/flood-relief-assam.png",
-    imageAlt: "Flood relief response and community support in Assam",
+    image: "/images/our-impact-india.png",
+    imageAlt: "Education, livelihoods, and community support programs across India",
     imageLabel: "Timely action. Measurable impact.",
     primaryAction: { label: "Read a case study", href: "/impact-story/flood-relief-assam" },
     secondaryAction: { label: "Partner with us", href: "/contact" },
@@ -1035,14 +1039,16 @@ export const sitePages: Record<string, SitePage> = {
             title: "Tree plantation",
             description:
               "Support native tree planting and community stewardship to nurture greener, more climate-resilient places.",
+            image: "/images/tree-plantation.png",
+            alt: "Community volunteers planting trees for a greener village",
             label: "Environment",
           },
           {
             title: "School renovation & science labs",
             description:
               "Improve learning spaces with school upgrades, science-lab equipment, and hands-on STEM learning support.",
-            image: "/images/education-kits.jpeg",
-            alt: "Students learning together in a digital classroom",
+            image: "/images/school-renovation-science-labs.png",
+            alt: "Renovated school science and technology lab with students",
             label: "Better learning spaces",
           },
           {
@@ -1057,8 +1063,8 @@ export const sitePages: Record<string, SitePage> = {
             title: "Emergency disaster relief response",
             description:
               "Support CSR-funded preparedness and relief programmes with trusted NGOs, shaped around local risk and recovery needs.",
-            image: "/images/flood-relief-distribution.jpeg",
-            alt: "Relief supplies being prepared for flood-affected communities",
+            image: "/images/emergency-disaster-relief-response.png",
+            alt: "Emergency disaster relief response distributing essential supplies",
             label: "Rapid response",
           },
           {
@@ -1073,8 +1079,8 @@ export const sitePages: Record<string, SitePage> = {
             title: "Educational development",
             description:
               "Invest in digital learning, educational materials, scholarships, and programmes that help students thrive.",
-            image: "/images/campaign-photo.png",
-            alt: "Community learning program supported by partner organizations",
+            image: "/images/educational-development.png",
+            alt: "Community educational development with students and learning resources",
             label: "Learning for the future",
           },
         ],
