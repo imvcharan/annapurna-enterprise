@@ -25,6 +25,9 @@ website inquiries and editable homepage hero content.
 initial superadmin and is safe to rerun; it does not overwrite an existing
 admin password. Keep `.env` and all database credentials private.
 
+The production build uses Webpack so Next.js can fall back to its WebAssembly
+compiler on Linux hosts whose GLIBC is too old for the native SWC binary.
+
 The admin console is available at `/admin/login`. The superadmin can review
 inquiries, update their status, and edit the homepage hero text. Public contact
 and quote forms save submissions to PostgreSQL.
