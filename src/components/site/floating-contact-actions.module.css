@@ -1,0 +1,102 @@
+.actions {
+  position: fixed;
+  z-index: 30;
+  top: 50%;
+  right: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  transform: translateY(-50%);
+}
+
+.action {
+  position: relative;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 0.5rem 1.4rem rgb(20 49 32 / 22%);
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  transform: scale(1.08);
+  box-shadow: 0 0.7rem 1.8rem rgb(20 49 32 / 30%);
+}
+
+.whatsapp {
+  background: #20b95a;
+}
+
+.call {
+  background: var(--color-forest-deep);
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 0.65rem);
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.55rem;
+  background: #fff;
+  box-shadow: 0 0.4rem 1.2rem rgb(20 49 32 / 16%);
+  color: var(--color-forest-deep);
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(0.25rem);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    visibility 140ms ease;
+  visibility: hidden;
+}
+
+.action:hover .label,
+.action:focus-visible .label {
+  opacity: 1;
+  transform: translateY(-50%);
+  visibility: visible;
+}
+
+@media (max-width: 560px) {
+  .actions {
+    right: 0.7rem;
+    gap: 0.55rem;
+  }
+
+  .action {
+    width: 2.9rem;
+    height: 2.9rem;
+  }
+
+  .icon {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .label {
+    transition: none;
+  }
+}

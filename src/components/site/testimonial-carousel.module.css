@@ -1,0 +1,132 @@
+.carousel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.quote {
+  display: flex;
+  min-height: 16rem;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.quoteMark {
+  height: 3rem;
+  color: #b7d67f;
+  font-family: Georgia, serif;
+  font-size: 5rem;
+  line-height: 1;
+}
+
+.quote blockquote {
+  margin: 0.8rem 0 2rem;
+  color: #fff;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  line-height: 1.55;
+}
+
+.quote figcaption {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 20%);
+  color: #d3e2d4;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.carouselControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.slideCount {
+  color: #c0dc92;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.arrowControls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.arrowControls button {
+  display: grid;
+  width: 2.6rem;
+  height: 2.6rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.arrowControls button:hover {
+  border-color: #b7d67f;
+  background: rgb(255 255 255 / 9%);
+}
+
+.arrowControls svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.arrowControls svg[data-direction="previous"] {
+  transform: rotate(180deg);
+}
+
+.arrowControls path {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+.dots button {
+  width: 0.48rem;
+  height: 0.48rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 38%);
+  cursor: pointer;
+  transition:
+    width 180ms ease,
+    background 180ms ease;
+}
+
+.dots button[data-active="true"] {
+  width: 1.4rem;
+  background: #b7d67f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrowControls button,
+  .dots button {
+    transition: none;
+  }
+}

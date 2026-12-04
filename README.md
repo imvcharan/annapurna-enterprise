@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Annapurna Enterprises
 
-## Getting Started
+Next.js App Router website for Annapurna Enterprises. The project is separate
+from the current WordPress site and uses Supabase PostgreSQL with Prisma for
+website inquiries and editable homepage hero content.
 
-First, run the development server:
+## Backend setup
+
+1. Copy `.env.example` to `.env`.
+2. Set `DATABASE_URL` to the Supabase transaction-pooler connection string and
+   `DIRECT_URL` to a direct or session-pooler connection string. Use the
+   password from your Supabase project's database settings.
+3. Generate a strong `ADMIN_SESSION_SECRET` (at least 32 characters) and set
+   `SUPERADMIN_EMAIL` and a `SUPERADMIN_PASSWORD` of at least 12 characters.
+4. Install dependencies and initialize the database:
+
+   ```bash
+   npm install
+   npm run db:generate
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+`db:migrate` applies the checked-in Prisma migration. `db:seed` creates the
+initial superadmin and is safe to rerun; it does not overwrite an existing
+admin password. Keep `.env` and all database credentials private.
+
+The admin console is available at `/admin/login`. The superadmin can review
+inquiries, update their status, and edit the homepage hero text. Public contact
+and quote forms save submissions to PostgreSQL.
+
+## Run locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+public/
+  annapurnaenterprises-logo.webp
+  images/                Homepage photography from the live site
+src/
+  app/
+    (site)/
+      layout.tsx         Shared public-site header and footer
+      page.tsx           Homepage
+    admin/                Superadmin sign-in and dashboard
+    actions.ts            Public inquiry submission
+    globals.css          Global reset and brand design tokens
+    layout.tsx           Root layout and site metadata
+  components/site/       Responsive header and footer
+  content/               Optional local preview content
+  lib/                   Prisma, admin session, and site-content access
+prisma/
+  schema.prisma          PostgreSQL models and enums
+  migrations/            Versioned database migrations
+```
 
-## Learn More
+`CmsProvider` remains an integration boundary for a future headless CMS
+adapter. No WordPress endpoint or credentials are configured.
 
-To learn more about Next.js, take a look at the following resources:
+The homepage uses the live site's service, product, impact, and testimonial
+content. Those assets are stored locally under `public/images`; the hero copy
+can be edited from the admin console.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Brand palette
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The tokens in `src/app/globals.css` follow the supplied logo: forest and leaf
+greens, a lime highlight, charcoal typography, and a soft neutral canvas.

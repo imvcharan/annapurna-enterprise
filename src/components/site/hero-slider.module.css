@@ -1,0 +1,326 @@
+.slider {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 1.45rem;
+  background: rgb(255 255 255 / 72%);
+  box-shadow: 0 2rem 5rem rgb(20 62 37 / 15%);
+  isolation: isolate;
+}
+
+.slider::before {
+  position: absolute;
+  z-index: -1;
+  top: 1.7rem;
+  right: -1.25rem;
+  bottom: 3.5rem;
+  left: 3rem;
+  border-radius: 1.4rem;
+  background: linear-gradient(145deg, #dcebd0, #eff4e8 70%);
+  content: "";
+  transform: rotate(2.5deg);
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #dce8d7;
+}
+
+.slides {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.02;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  visibility: hidden;
+  overflow: hidden;
+  background: #dce8d7;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 800ms ease,
+    transform 6s ease,
+    visibility 800ms ease;
+}
+
+.slide[data-active="true"] {
+  visibility: visible;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.slide img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.imageShade {
+  position: absolute;
+  background:
+    linear-gradient(180deg, rgb(8 35 23 / 5%) 35%, rgb(8 35 23 / 76%) 100%),
+    linear-gradient(90deg, rgb(8 35 23 / 16%), transparent 72%);
+  inset: 0;
+}
+
+.slideCopy {
+  position: absolute;
+  right: clamp(1.25rem, 3vw, 2rem);
+  bottom: clamp(1.4rem, 3vw, 2.2rem);
+  left: clamp(1.25rem, 3vw, 2rem);
+  color: #fff;
+}
+
+.slideCopy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.7rem;
+  color: #e4f2d4;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.slideCopy > span::before {
+  width: 1.5rem;
+  height: 1px;
+  background: #b6d77d;
+  content: "";
+}
+
+.slideCopy h2 {
+  max-width: 25rem;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.65rem, 3vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.frameRule {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+  width: 2rem;
+  height: 2rem;
+  border-top: 1px solid rgb(255 255 255 / 82%);
+  border-right: 1px solid rgb(255 255 255 / 82%);
+  pointer-events: none;
+}
+
+.toolbar {
+  display: flex;
+  min-height: 4.4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0.5rem 0;
+}
+
+.slideStatus {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--color-forest-deep);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.statusDivider {
+  padding: 0 0.3rem;
+  color: #a7b3a5;
+}
+
+.progressTrack {
+  position: relative;
+  width: clamp(2.5rem, 5vw, 4.5rem);
+  height: 2px;
+  overflow: hidden;
+  background: #dbe5d8;
+}
+
+.progressFill {
+  position: absolute;
+  background: var(--color-leaf);
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.progressFill[data-active="true"] {
+  animation: slide-progress 5.6s linear forwards;
+}
+
+.statusLabel {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.57rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.controlButton {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-forest);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.controlButton:hover {
+  border-color: var(--color-border);
+  background: #f1f6ed;
+}
+
+.controlButton svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.controlButton path {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.arrowPrevious {
+  transform: rotate(180deg);
+}
+
+.playPause {
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-left: 0.2rem;
+  border-color: var(--color-border);
+}
+
+.playPause svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #c9d4c7;
+  cursor: pointer;
+  transition:
+    width 200ms ease,
+    background 200ms ease;
+}
+
+.dot[data-active="true"] {
+  width: 1.15rem;
+  background: var(--color-leaf);
+}
+
+@keyframes slide-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 560px) {
+  .slider {
+    padding: 0.45rem;
+    border-radius: 1.1rem;
+  }
+
+  .slider::before {
+    top: 1.2rem;
+    right: -0.6rem;
+    bottom: 3rem;
+    left: 1.5rem;
+  }
+
+  .frame {
+    border-radius: 0.8rem;
+  }
+
+  .slides {
+    aspect-ratio: 0.96;
+  }
+
+  .toolbar {
+    min-height: 3.8rem;
+    gap: 0.45rem;
+    padding-right: 0.2rem;
+    padding-left: 0.2rem;
+  }
+
+  .slideStatus {
+    gap: 0.45rem;
+    font-size: 0.62rem;
+  }
+
+  .statusLabel {
+    display: none;
+  }
+
+  .controls {
+    gap: 0.1rem;
+  }
+
+  .controlButton {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .controlButton,
+  .dot {
+    transition: none;
+  }
+
+  .slide[data-active="true"] {
+    transform: none;
+  }
+
+  .progressFill[data-active="true"] {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

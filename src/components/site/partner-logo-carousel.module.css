@@ -1,0 +1,108 @@
+.carousel {
+  position: relative;
+}
+
+.viewport {
+  overflow: hidden;
+  padding: 1.25rem 0 0.75rem;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 4%,
+    #000 96%,
+    transparent
+  );
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: logo-marquee 42s linear infinite;
+}
+
+.track[data-paused="true"],
+.viewport:hover .track {
+  animation-play-state: paused;
+}
+
+.logoGroup {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3rem);
+  margin: 0;
+  padding: 0 clamp(1.25rem, 3vw, 2.5rem);
+  list-style: none;
+}
+
+.logoItem {
+  position: relative;
+  display: grid;
+  width: clamp(11rem, 16vw, 14rem);
+  height: 4rem;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.2rem 0.25rem 0;
+}
+
+.rotationButton {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-forest);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.rotationButton:hover {
+  border-color: #cadfc2;
+  background: #f1f6ed;
+}
+
+.rotationButton svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+@keyframes logo-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .track {
+    animation: none;
+  }
+
+  .logoGroup:nth-child(2) {
+    display: none;
+  }
+
+  .rotationButton {
+    display: none;
+  }
+}
