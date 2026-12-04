@@ -29,12 +29,12 @@ export default function SiteFooter() {
               <p className={styles.ctaEyebrow}>Let&apos;s create impact</p>
               <h2>Make your next project reach further.</h2>
             </div>
-            <a
+            <Link
               className={styles.ctaButton}
-              href="mailto:annapurnaenterprises1965@gmail.com?subject=Let%27s%20create%20impact"
+              href="/contact"
             >
-              Start a conversation <span aria-hidden="true">&rarr;</span>
-            </a>
+              Let&apos;s talk <span aria-hidden="true">&rarr;</span>
+            </Link>
             <span className={styles.ctaOrbit} aria-hidden="true" />
           </div>
 

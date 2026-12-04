@@ -313,22 +313,22 @@ async function HomePageContent() {
           <div className={styles.impactFeature} id="impact">
             <div className={styles.impactImage}>
               <Image
-                src="/images/flood-relief-assam.png"
-                alt="Annapurna's flood relief response in Assam, supporting local communities"
+                src="/images/solution-for-every-need.png"
+                alt="Community programs supporting food security, health, livelihoods, and education across India"
                 fill
                 sizes="(max-width: 900px) 100vw, 45vw"
               />
               <div className={styles.impactImageShade} />
-              <span className={styles.impactBadge}>Impact story / Assam</span>
+              <span className={styles.impactBadge}>Impact / India</span>
             </div>
             <div className={styles.impactCaption}>
               <div>
-                <p>When the waters rise, we move.</p>
-                <h3>Flood relief in Assam</h3>
+                <p>Local action. Lasting change.</p>
+                <h3>Impact across India</h3>
               </div>
               <Link
-                href="#contact"
-                aria-label="Discuss an impact program with Annapurna Enterprises"
+                href="/impact"
+                aria-label="Explore Annapurna Enterprises impact stories"
               >
                 <ArrowIcon />
               </Link>
@@ -430,12 +430,12 @@ async function HomePageContent() {
             Tell us what your community needs. We&apos;ll help you plan the
             next step.
           </p>
-          <a
+          <Link
             className={styles.contactButton}
-            href="mailto:annapurnaenterprises1965@gmail.com?subject=Let%27s%20work%20together"
+            href="/contact"
           >
-            Start a conversation <ArrowIcon />
-          </a>
+            Let&apos;s talk <ArrowIcon />
+          </Link>
         </div>
       </section>
     </main>
