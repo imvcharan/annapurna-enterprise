@@ -560,8 +560,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Logistics & distribution",
     description:
       "Coordinate pan-India movement, last-mile delivery, tracking, and dependable courier partners for rapid distribution.",
-    image: "/images/flood-relief-assam.png",
-    imageAlt: "Relief supply chain, packaging, and community distribution",
+    image: "/images/logistics-distribution.png",
+    imageAlt: "Annapurna Enterprises logistics warehouse and distribution fleet",
     imageLabel: "From dispatch to doorstep",
     primaryAction: { label: "Plan a delivery", href: "/contact" },
     secondaryAction: { label: "Explore all services", href: "/services" },

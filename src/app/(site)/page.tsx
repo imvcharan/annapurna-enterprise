@@ -12,11 +12,59 @@ import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
 import styles from "./page.module.css";
 
 const metrics = [
-  { value: "22+", label: "states covered" },
-  { value: "50+", label: "NGO partnerships" },
-  { value: "2-3 days", label: "average delivery" },
-  { value: "1,00,000+", label: "kits delivered" },
-];
+  { value: "22+", label: "States reached", icon: "coverage" },
+  { value: "50+", label: "NGO partners", icon: "partners" },
+  { value: "2-3 days", label: "Average delivery", icon: "delivery" },
+  { value: "1,00,000+", label: "Kits delivered", icon: "kits" },
+] as const;
+
+type MetricIconName = (typeof metrics)[number]["icon"];
+
+function MetricIcon({ name }: { name: MetricIconName }) {
+  const paths = {
+    coverage: (
+      <>
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </>
+    ),
+    partners: (
+      <>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-1a6 6 0 0 1 12 0v1" />
+        <path d="M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 4 5v1" />
+      </>
+    ),
+    delivery: (
+      <>
+        <path d="M3 6h11v12H3zM14 10h4l3 3v5h-7" />
+        <circle cx="7.5" cy="18" r="1.5" />
+        <circle cx="17.5" cy="18" r="1.5" />
+      </>
+    ),
+    kits: (
+      <>
+        <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+        <path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9" />
+      </>
+    ),
+  };
+
+  return (
+    <svg
+      className={styles.metricIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
 
 const services = [
   {
@@ -164,7 +212,7 @@ async function HomePageContent() {
       >
         <div className={styles.container}>
           <div className={styles.partnerHeading}>
-            <p className={styles.sectionEyebrow}>In good company</p>
+            <p className={styles.sectionEyebrow}>Partnerships with purpose</p>
             <h2 id="partners-title">Trusted by leading organizations</h2>
           </div>
           <PartnerLogoCarousel />
@@ -175,6 +223,9 @@ async function HomePageContent() {
         <div className={`${styles.container} ${styles.metricGrid}`}>
           {metrics.map((metric, index) => (
             <div className={styles.metric} key={metric.label}>
+              <span className={styles.metricIconBadge} aria-hidden="true">
+                <MetricIcon name={metric.icon} />
+              </span>
               <span className={styles.metricNumber}>{metric.value}</span>
               <span className={styles.metricLabel}>{metric.label}</span>
               {index < metrics.length - 1 && (

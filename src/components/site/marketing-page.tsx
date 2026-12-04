@@ -272,7 +272,7 @@ function StepsSection({
           title={section.title}
           intro={section.intro}
         />
-        <ol className={styles.stepsGrid}>
+        <ol className={styles.stepsGrid} data-count={section.items.length}>
           {section.items.map((item) => (
             <li className={styles.step} key={item.number}>
               <span className={styles.stepNumber}>{item.number}</span>
