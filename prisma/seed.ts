@@ -2,16 +2,18 @@ import { hash } from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasourceUrl: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+});
 const emailSchema = z.string().email();
 
 async function main() {
   const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SUPERADMIN_PASSWORD;
 
-  if (!email || !emailSchema.safeParse(email).success || !password || password.length < 12) {
+  if (!email || !emailSchema.safeParse(email).success || !password || password.length < 8) {
     throw new Error(
-      "Set a valid SUPERADMIN_EMAIL and a SUPERADMIN_PASSWORD of at least 12 characters before seeding.",
+      "Set a valid SUPERADMIN_EMAIL and a SUPERADMIN_PASSWORD of at least 8 characters before seeding.",
     );
   }
 

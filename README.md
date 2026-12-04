@@ -11,7 +11,7 @@ website inquiries and editable homepage hero content.
    `DIRECT_URL` to a direct or session-pooler connection string. Use the
    password from your Supabase project's database settings.
 3. Generate a strong `ADMIN_SESSION_SECRET` (at least 32 characters) and set
-   `SUPERADMIN_EMAIL` and a `SUPERADMIN_PASSWORD` of at least 12 characters.
+   `SUPERADMIN_EMAIL` and a `SUPERADMIN_PASSWORD` of at least 8 characters.
 4. Install dependencies and initialize the database:
 
    ```bash
