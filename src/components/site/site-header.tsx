@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import ContactIcon from "./contact-icon";
 import styles from "./site-header.module.css";
 
 const navigation = [
@@ -24,8 +25,25 @@ export default function SiteHeader() {
     <header className={styles.header}>
       <div className={styles.utilityBar}>
         <div className={styles.utilityInner}>
-          <span>Your trusted supply &amp; logistics partner</span>
+          <span className={styles.utilityMessage}>
+            <svg
+              aria-hidden="true"
+              className={styles.utilityIcon}
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+            >
+              <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7" />
+              <circle cx="7.5" cy="18" r="1.5" />
+              <circle cx="17.5" cy="18" r="1.5" />
+            </svg>
+            <span>Your trusted supply &amp; logistics partner</span>
+          </span>
           <a href="mailto:annapurnaenterprises1965@gmail.com">
+            <ContactIcon className={styles.utilityIcon} name="email" />
             annapurnaenterprises1965@gmail.com
           </a>
         </div>
@@ -49,10 +67,8 @@ export default function SiteHeader() {
               />
             </span>
             <span className={styles.brandCopy}>
-              <span className={styles.brandName}>Annapurna</span>
-              <span className={styles.brandDescriptor}>
-                Enterprises <span aria-hidden="true">/</span> Social impact
-              </span>
+              <span className={styles.brandName}>Annapurna Enterprises</span>
+              <span className={styles.brandDescriptor}>Empowering Social Impact</span>
             </span>
           </Link>
 

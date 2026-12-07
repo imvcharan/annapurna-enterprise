@@ -3,7 +3,7 @@
 }
 
 .container {
-  width: min(100% - 3rem, var(--content-width));
+  width: min(100%, var(--content-width));
   margin: 0 auto;
 }
 
@@ -276,11 +276,13 @@
   position: absolute;
   right: 1.5rem;
   bottom: 1.4rem;
-  left: 1.5rem;
+  left: 12rem;
   color: #fff;
   font-size: 0.8rem;
   font-weight: 750;
   letter-spacing: 0.025em;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .heroNote {
@@ -356,6 +358,10 @@
   background: var(--color-page);
 }
 
+.cardsSection[data-tone="sage"] {
+  background: #eaf3e3;
+}
+
 .cardsSection[data-tone="dark"] {
   background:
     radial-gradient(circle at 90% 15%, rgb(83 136 62 / 22%), transparent 30%),
@@ -423,6 +429,10 @@
   scroll-margin-top: 7rem;
 }
 
+.textCard {
+  min-height: auto;
+}
+
 .card:hover {
   border-color: #c8d8c0;
   box-shadow: 0 1.2rem 2.5rem rgb(21 55 31 / 10%);
@@ -445,6 +455,14 @@
   background: linear-gradient(180deg, transparent 50%, rgb(13 45 29 / 62%));
   content: "";
   inset: 0;
+}
+
+.videoCardImage::after {
+  display: none;
+}
+
+.videoCardImage .cardLabel {
+  z-index: 2;
 }
 
 .cardLabel {
@@ -1040,7 +1058,8 @@
   }
 
   .heroGrid {
-    gap: 2.4rem;
+    min-height: 0;
+    gap: 1.75rem;
   }
 
   .heroVisual {
@@ -1050,7 +1069,14 @@
   }
 
   .heroImage {
-    aspect-ratio: 1.15;
+    aspect-ratio: 1.25;
+  }
+
+  .heroImageLabel {
+    top: 1rem;
+    right: 1rem;
+    bottom: auto;
+    left: auto;
   }
 
   .heroNote {
@@ -1102,12 +1128,8 @@
 }
 
 @media (max-width: 560px) {
-  .container {
-    width: min(100% - 2rem, var(--content-width));
-  }
-
   .hero {
-    padding: 2rem 1rem 3.5rem;
+    padding: 2rem 1rem 2.5rem;
   }
 
   .breadcrumbs {

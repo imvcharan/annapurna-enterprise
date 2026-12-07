@@ -51,6 +51,28 @@
   object-fit: contain;
 }
 
+.harmonyLogo {
+  width: 118%;
+  height: 118%;
+  transform: scale(1.12);
+}
+
+.partnerName {
+  display: grid;
+  width: 100%;
+  min-height: 3.5rem;
+  place-items: center;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--color-forest-deep);
+  font-size: clamp(0.72rem, 1.1vw, 0.86rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
 .controls {
   display: flex;
   justify-content: flex-end;

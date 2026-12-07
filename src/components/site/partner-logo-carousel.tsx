@@ -13,6 +13,16 @@ const partnerOrganizations = [
   { logo: "/images/partners/cropped/7.png", name: "Indo-Global Social Service Society" },
   { logo: "/images/partners/cropped/8.png", name: "Doctors Without Borders" },
   { logo: "/images/partners/cropped/9.png", name: "Sevalaya" },
+  { logo: "/images/partners/cropped/adra-india.png", name: "ADRA INDIA" },
+  { logo: "/images/partners/cropped/united-way-bengaluru.webp", name: "United Way Bengaluru" },
+  { logo: "/images/partners/cropped/rise-against-hunger-india.jpg", name: "Rise Against Hunger India" },
+  { logo: "/images/partners/cropped/sarada-education-society.webp", name: "SARADA Education Society" },
+  { logo: "/images/partners/cropped/harmony-house.png", name: "Harmony House" },
+  { logo: "/images/partners/cropped/swami-vivekananda-medical-mission.jpeg", name: "Swami Vivekananda Medical Mission" },
+  { logo: "/images/partners/cropped/iom.jpeg", name: "IOM" },
+  { logo: "/images/partners/cropped/operation-agape.jpeg", name: "Operation Agape" },
+  { logo: "/images/partners/cropped/goonj.jpeg", name: "Goonj" },
+  { logo: "/images/partners/cropped/goodera.jpeg", name: "Goodera" },
 ];
 
 export default function PartnerLogoCarousel() {
@@ -37,14 +47,25 @@ export default function PartnerLogoCarousel() {
             >
               {partnerOrganizations.map((partner) => (
                 <li className={styles.logoItem} key={partner.name}>
-                  <Image
-                    className={styles.logo}
-                    src={partner.logo}
-                    alt={copy === 0 ? partner.name : ""}
-                    fill
-                    sizes="(max-width: 760px) 176px, 224px"
-                    unoptimized
-                  />
+                  {partner.logo ? (
+                    <Image
+                      className={`${styles.logo} ${
+                        partner.name === "Harmony House" ? styles.harmonyLogo : ""
+                      }`}
+                      src={partner.logo}
+                      alt={copy === 0 ? partner.name : ""}
+                      fill
+                      sizes="(max-width: 760px) 176px, 224px"
+                      unoptimized
+                    />
+                  ) : (
+                    <span
+                      className={styles.partnerName}
+                      aria-label={copy === 0 ? partner.name : undefined}
+                    >
+                      {partner.name}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

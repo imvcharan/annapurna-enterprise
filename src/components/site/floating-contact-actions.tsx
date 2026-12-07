@@ -3,9 +3,9 @@ import styles from "./floating-contact-actions.module.css";
 const phoneNumber = "+917278210669";
 const whatsappNumber = "917278210669";
 
-export default function FloatingContactActions() {
+function ContactLinks() {
   return (
-    <aside className={styles.actions} aria-label="Contact Annapurna Enterprises">
+    <>
       <a
         className={`${styles.action} ${styles.whatsapp}`}
         href={`https://wa.me/${whatsappNumber}?text=Hello%20Annapurna%20Enterprises`}
@@ -39,6 +39,36 @@ export default function FloatingContactActions() {
         </svg>
         <span className={styles.label}>Call us</span>
       </a>
+    </>
+  );
+}
+
+export default function FloatingContactActions() {
+  return (
+    <aside className={styles.actions} aria-label="Contact Annapurna Enterprises">
+      <div className={styles.desktopActions}>
+        <ContactLinks />
+      </div>
+      <details className={styles.mobileMenu}>
+        <summary
+          className={styles.mobileToggle}
+          aria-label="Toggle quick contact options"
+          title="Contact options"
+        >
+          <svg
+            aria-hidden="true"
+            fill="none"
+            viewBox="0 0 24 24"
+            className={styles.icon}
+          >
+            <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19l1.2-4.1A7.5 7.5 0 1 1 20 11.5Z" />
+            <path d="M12 8.5v6M9 11.5h6" />
+          </svg>
+        </summary>
+        <div className={styles.mobileLinks}>
+          <ContactLinks />
+        </div>
+      </details>
     </aside>
   );
 }

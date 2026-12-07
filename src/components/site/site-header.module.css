@@ -27,6 +27,19 @@
   min-height: 2rem;
 }
 
+.utilityMessage,
+.utilityInner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.utilityIcon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
 .utilityInner a {
   color: #e4f0e2;
   text-decoration: none;
@@ -76,7 +89,8 @@
 
 .brandCopy {
   display: grid;
-  gap: 0.06rem;
+  gap: 0.12rem;
+  white-space: nowrap;
 }
 
 .brandName {
@@ -243,7 +257,7 @@
   .utilityInner {
     min-height: 1.8rem;
     justify-content: center;
-    font-size: 0.64rem;
+    font-size: 0.7rem;
   }
 
   .utilityInner a {

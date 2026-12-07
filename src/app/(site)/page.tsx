@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import HeroSlider from "@/components/site/hero-slider";
 import IndiaPresenceMap from "@/components/site/india-presence-map";
+import ImpactVideoPlayer from "@/components/site/impact-video-player";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
 import TestimonialCarousel from "@/components/site/testimonial-carousel";
 import JsonLd from "@/components/site/json-ld";
@@ -97,8 +98,8 @@ const solutions = [
   {
     title: "Education & learning",
     description: "Learning tools that help young minds thrive.",
-    image: "/images/education-kits.jpeg",
-    alt: "Students taking part in a community learning program",
+    image: "/images/education-learning.png",
+    alt: "Education and learning program for school and community students",
     items: "Learning kits · Stationery · Sports",
   },
   {
@@ -363,13 +364,7 @@ async function HomePageContent() {
 
           <div className={styles.impactFeature} id="impact">
             <div className={styles.impactImage}>
-              <Image
-                src="/images/solution-for-every-need.png"
-                alt="Community programs supporting food security, health, livelihoods, and education across India"
-                fill
-                sizes="(max-width: 900px) 100vw, 45vw"
-              />
-              <div className={styles.impactImageShade} />
+              <ImpactVideoPlayer />
               <span className={styles.impactBadge}>Impact / India</span>
             </div>
             <div className={styles.impactCaption}>

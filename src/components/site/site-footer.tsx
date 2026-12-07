@@ -50,8 +50,8 @@ export default function SiteFooter() {
                   />
                 </span>
                 <span className={styles.brandCopy}>
-                  <span className={styles.brandName}>Annapurna</span>
-                  <span className={styles.brandDescriptor}>Enterprises</span>
+                  <span className={styles.brandName}>Annapurna Enterprises</span>
+                  <span className={styles.brandDescriptor}>Empowering Social Impact</span>
                 </span>
               </Link>
               <p className={styles.brandMessage}>

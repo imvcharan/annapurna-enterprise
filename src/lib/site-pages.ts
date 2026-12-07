@@ -2,6 +2,7 @@ export type PageCard = {
   title: string;
   description: string;
   image?: string;
+  video?: string;
   alt?: string;
   label?: string;
   id?: string;
@@ -18,7 +19,7 @@ export type PageSection =
       intro?: string;
       cards: PageCard[];
       columns?: 2 | 3 | 4;
-      tone?: "light" | "dark";
+      tone?: "light" | "dark" | "sage";
     }
   | {
       type: "stats";
@@ -40,6 +41,7 @@ export type PageSection =
       paragraphs: string[];
       image: string;
       alt: string;
+      video?: string;
       bullets?: string[];
       reverse?: boolean;
     }
@@ -136,28 +138,30 @@ const productCards: PageCard[] = [
   {
     title: "Education kits",
     description: "Smart TVs, stationery, and sports kits for learning programs.",
-    image: "/images/education-kits.png",
-    alt: "Education and STEM learning kits for school programs",
+    image: "/images/educational-kits.jpg",
+    alt: "School backpack, stationery, and supplies arranged for a student",
     label: "Learn & grow",
   },
   {
     title: "Livelihood kits",
     description: "Ration kits, monthly supplies, and hygiene essentials.",
-    image: "/images/livelihood-kits.png",
-    alt: "Livelihood kits and tools for community programs",
+    image: "/images/livelihood-kits.jpg",
+    alt: "Boxes of livelihood supplies stocked in a distribution warehouse",
     label: "Everyday essentials",
   },
   {
     title: "Medical supplies",
     description: "Medical equipment and surgical kits for relief operations.",
-    image: "/images/medical-kits.png",
-    alt: "Annapurna Enterprises medical kits for first responders",
+    image: "/images/medical-kits.jpg",
+    video: "/videos/product-medical-supplies.mp4",
+    alt: "Stocked medical supply boxes ready for distribution",
     label: "Health & care",
   },
   {
     title: "Disaster relief kits",
     description: "Food, hygiene, and shelter essentials for emergencies.",
     image: "/images/disaster-relief-kits.png",
+    video: "/videos/product-disaster-relief-kits.mp4",
     alt: "Emergency disaster relief kits and response supplies",
     label: "Ready for response",
   },
@@ -165,14 +169,15 @@ const productCards: PageCard[] = [
     title: "Solar products",
     description: "Solar street lights, lamps, and torches.",
     image: "/images/solar-product-supply.png",
+    video: "/videos/product-solar-products.mp4",
     alt: "Solar panels, lights, and sustainable energy products",
     label: "Sustainable energy",
   },
   {
     title: "Shelter kits",
     description: "Tents, tarpaulins, rope, and blankets for emergency shelter.",
-    image: "/images/shelter-kits.png",
-    alt: "Emergency shelter kits with essential supplies",
+    image: "/images/shelter-kits-card.png",
+    alt: "Annapurna Enterprises shelter kit with tarpaulin, rope, and tools",
     label: "Safe shelter",
   },
 ];
@@ -251,6 +256,7 @@ const productsPage: SitePage = {
         "Bulk orders are available for NGOs, CSR teams, and government organizations. Our team can help shape quantities and product combinations around your program.",
       ],
       image: "/images/ration-kits.jpeg",
+      video: "/videos/product-bulk-ordering.mp4",
       alt: "Food essentials arranged for a community support kit",
       bullets: [
         "Customizable quantities",
@@ -645,8 +651,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "About Annapurna",
     description:
       "Annapurna Enterprises supports communities across India through education, livelihood development, and crisis response.",
-    image: "/images/education-kits.jpeg",
-    imageAlt: "Community members taking part in an education program",
+    image: "/images/annapurna-about-hero.png",
+    imageAlt: "Community children sharing a meal during an Annapurna social impact program",
     imageLabel: "Committed to social impact",
     primaryAction: { label: "Work with us", href: "/contact" },
     secondaryAction: { label: "See our impact", href: "/impact" },
@@ -660,7 +666,7 @@ export const sitePages: Record<string, SitePage> = {
           "We bring procurement, logistics, and practical program support together—helping organizations turn their commitments into action.",
         ],
         image: "/images/flood-relief-assam.png",
-        alt: "Annapurna Enterprises flood-relief case study in Assam",
+        alt: "Annapurna Enterprises flood-relief response in Assam, delivering emergency kits to affected communities",
         bullets: [
           "Fast, reliable delivery across remote regions",
           "Tailored packages for NGOs, CSR teams, and relief efforts",
@@ -798,7 +804,7 @@ export const sitePages: Record<string, SitePage> = {
           },
         ],
         columns: 3,
-        tone: "dark",
+        tone: "sage",
       },
     ],
   },
@@ -896,6 +902,7 @@ export const sitePages: Record<string, SitePage> = {
             description:
               "Delivered 5,000+ relief kits within 48 hours during the Assam floods.",
             image: "/images/flood-relief-distribution.jpeg",
+            video: "/videos/flood-relief-assam.mp4",
             alt: "Supplies prepared for flood relief distribution",
             label: "Disaster relief · June 2026",
             href: "/impact-story/flood-relief-assam",
@@ -905,6 +912,7 @@ export const sitePages: Record<string, SitePage> = {
             description:
               "Provided smart TVs and stationery kits to 20+ schools, impacting over 2,000 students.",
             image: "/images/education-kits.jpeg",
+            video: "/videos/education-support-rajasthan.mp4",
             alt: "Students participating in a learning program",
             label: "Education · May 2026",
           },
@@ -913,6 +921,7 @@ export const sitePages: Record<string, SitePage> = {
             description:
               "Distributed monthly ration kits and hygiene supplies to 500+ families.",
             image: "/images/ration-kits.jpeg",
+            video: "/videos/livelihood-tamil-nadu.mp4",
             alt: "Ration essentials arranged for distribution",
             label: "Livelihood · April 2026",
           },

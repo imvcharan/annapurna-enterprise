@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import ContactIcon from "@/components/site/contact-icon";
 import InquiryForm from "@/components/site/inquiry-form";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
+import ImpactVideoPlayer from "@/components/site/impact-video-player";
 import type { PageCard, PageSection, SitePage } from "@/lib/site-pages";
 import styles from "./marketing-page.module.css";
 
@@ -156,15 +157,30 @@ function SectionHeading({
 
 function Card({ card }: { card: PageCard }) {
   return (
-    <article className={styles.card} id={card.id}>
+    <article
+      className={`${styles.card} ${card.image ? "" : styles.textCard}`}
+      id={card.id}
+    >
       {card.image ? (
-        <div className={styles.cardImage}>
-          <Image
-            src={card.image}
-            alt={card.alt ?? ""}
-            fill
-            sizes="(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 33vw"
-          />
+        <div
+          className={`${styles.cardImage} ${
+            card.video ? styles.videoCardImage : ""
+          }`}
+        >
+          {card.video ? (
+            <ImpactVideoPlayer
+              src={card.video}
+              title={card.title}
+              poster={card.image}
+            />
+          ) : (
+            <Image
+              src={card.image}
+              alt={card.alt ?? ""}
+              fill
+              sizes="(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 33vw"
+            />
+          )}
           {card.label && <span className={styles.cardLabel}>{card.label}</span>}
         </div>
       ) : (
@@ -298,12 +314,20 @@ function StorySection({
         data-reverse={section.reverse ?? false}
       >
         <div className={styles.storyImage}>
-          <Image
-            src={section.image}
-            alt={section.alt}
-            fill
-            sizes="(max-width: 760px) 100vw, 48vw"
-          />
+          {section.video ? (
+            <ImpactVideoPlayer
+              src={section.video}
+              title={section.title}
+              poster={section.image}
+            />
+          ) : (
+            <Image
+              src={section.image}
+              alt={section.alt}
+              fill
+              sizes="(max-width: 760px) 100vw, 48vw"
+            />
+          )}
           <span className={styles.storyImageBorder} aria-hidden="true" />
         </div>
         <div className={styles.storyCopy}>
