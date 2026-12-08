@@ -14,8 +14,8 @@ const slides = [
     title: "A brighter start begins with access.",
   },
   {
-    image: "/images/ration-kits.webp",
-    alt: "Food essentials prepared for community relief programs",
+    image: "/images/home-hero-relief-ration-kits.webp",
+    alt: "Food ration supplies prepared for community relief programs",
     category: "Relief essentials",
     title: "The right essentials, ready to move.",
   },
@@ -24,6 +24,18 @@ const slides = [
     alt: "Solar panels and solar-powered products ready for distribution",
     category: "Solar & livelihoods",
     title: "Powering opportunity, sustainably.",
+  },
+  {
+    image: "/images/home-hero-school-meal-distribution.webp",
+    alt: "Schoolchildren receiving fruit during a community meal distribution",
+    category: "Nutrition & wellbeing",
+    title: "Nourishment that reaches children at school.",
+  },
+  {
+    image: "/images/home-hero-hygiene-essentials.webp",
+    alt: "Hygiene and personal-care supplies prepared for a community program",
+    category: "Care & essentials",
+    title: "Everyday essentials, delivered with care.",
   },
 ];
 

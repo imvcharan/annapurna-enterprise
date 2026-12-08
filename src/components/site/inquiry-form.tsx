@@ -64,7 +64,7 @@ export default function InquiryForm() {
       )}
       <div className={styles.formFooter}>
         <p>
-          Your details are sent securely to the Annapurna Enterprises team.
+          Your message will be emailed to annapurnaenterprises1965@gmail.com.
         </p>
         <button disabled={pending} type="submit">
           {pending ? "Sending..." : "Send my message"}

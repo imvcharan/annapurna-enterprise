@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/form-state";
+import { sendContactInquiryEmail } from "@/lib/contact-email";
 
 const inquirySchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -28,34 +29,53 @@ export async function submitInquiry(
     return { error: "Please check your details and try again." };
   }
 
-  if (!process.env.DATABASE_URL) {
-    return { error: "The inquiry form is not configured yet. Please email us directly." };
+  let inquirySaved = false;
+  if (process.env.DATABASE_URL) {
+    try {
+      await prisma.inquiry.create({
+        data: {
+          name: parsed.data.name,
+          email: parsed.data.email,
+          phone: parsed.data.phone || null,
+          subject: parsed.data.subject,
+          details: null,
+          message: parsed.data.message,
+          type: "GENERAL",
+        },
+      });
+      inquirySaved = true;
+    } catch (error) {
+      console.error(
+        "Contact inquiry could not be saved.",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+    }
   }
 
   try {
-    await prisma.inquiry.create({
-      data: {
-        name: parsed.data.name,
-        email: parsed.data.email,
-        phone: parsed.data.phone || null,
-        subject: parsed.data.subject,
-        details: null,
-        message: parsed.data.message,
-        type: "GENERAL",
-      },
-    });
+    await sendContactInquiryEmail(parsed.data);
   } catch (error) {
     console.error(
-      "Contact inquiry could not be saved.",
-      error instanceof Error ? error.name : "Unknown error",
+      "Contact inquiry email could not be delivered.",
+      error instanceof Error ? error.message : "Unknown error",
     );
     return {
-      error:
-        "We couldn't send your message right now. Please try again or email us directly.",
+      error: inquirySaved
+        ? "Your message was saved, but we couldn't email it to our team. Please email annapurnaenterprises1965@gmail.com directly."
+        : "We couldn't email your message to our team. Please try again or email annapurnaenterprises1965@gmail.com directly.",
+    };
+  }
+
+  if (!inquirySaved) {
+    console.error("Contact inquiry was emailed but not saved to the database.");
+    return {
+      success:
+        "Your message was emailed to the team, but could not be saved to the inquiry dashboard.",
     };
   }
 
   return {
-    success: "Thank you. Your message has been received, and our team will be in touch.",
+    success:
+      "Thank you. Your message has been emailed to the Annapurna Enterprises team.",
   };
 }

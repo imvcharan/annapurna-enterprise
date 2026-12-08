@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const defaultSiteContent = {
@@ -16,15 +17,27 @@ export async function getSiteContent() {
     return defaultSiteContent;
   }
 
-  const content = await prisma.siteContent.findUnique({
-    where: { id: "homepage" },
-    select: {
-      heroEyebrow: true,
-      heroTitle: true,
-      heroTitleAccent: true,
-      heroDescription: true,
-    },
-  });
+  try {
+    const content = await prisma.siteContent.findUnique({
+      where: { id: "homepage" },
+      select: {
+        heroEyebrow: true,
+        heroTitle: true,
+        heroTitleAccent: true,
+        heroDescription: true,
+      },
+    });
 
-  return content ?? defaultSiteContent;
+    return content ?? defaultSiteContent;
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientInitializationError)) {
+      throw error;
+    }
+
+    console.error(
+      "Homepage content database is unavailable; using the built-in copy.",
+      error.message,
+    );
+    return defaultSiteContent;
+  }
 }

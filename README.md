@@ -32,6 +32,27 @@ The admin console is available at `/admin/login`. The superadmin can review
 inquiries, update their status, and edit the homepage hero text. Public contact
 and quote forms save submissions to PostgreSQL.
 
+## Contact email delivery
+
+Contact and quote form submissions are emailed to
+`annapurnaenterprises1965@gmail.com` through Resend. The sender's reply-to is
+set to the email address entered in the form.
+
+1. Create a Resend account and verify `annapurnaenterprises.in` by adding the
+   DNS records Resend provides. The sender address does not need to be a
+   separate inbox.
+2. Create a Resend API key with sending access.
+3. Set `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` in `.env` for local use and in
+   the production host's environment settings. For example:
+
+   ```dotenv
+   RESEND_API_KEY="re_your_real_key"
+   CONTACT_FROM_EMAIL="Annapurna Enterprises <website@annapurnaenterprises.in>"
+   ```
+
+The recipient address is fixed in the server-side email handler; no recipient
+environment variable is required. Never commit the real API key.
+
 ## Run locally
 
 ```bash

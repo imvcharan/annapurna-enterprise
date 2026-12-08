@@ -388,7 +388,7 @@ export const sitePages: Record<string, SitePage> = {
     description:
       "Annapurna Enterprises supports communities across India through education, livelihood development, and crisis response.",
     image: "/images/annapurna-about-hero.webp",
-    imageAlt: "Community children sharing a meal during an Annapurna social impact program",
+    imageAlt: "Annapurna Enterprises team member at the organization entrance",
     imageLabel: "Committed to social impact",
     primaryAction: { label: "Work with us", href: "/contact" },
     secondaryAction: { label: "See our impact", href: "/impact" },
