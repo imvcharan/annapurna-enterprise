@@ -4,15 +4,27 @@ import ContactIcon from "./contact-icon";
 import styles from "./site-footer.module.css";
 
 const serviceLinks = [
-  { label: "Disaster relief", href: "/disaster-relief-supplies" },
-  { label: "NGO procurement", href: "/ngo-procurement" },
-  { label: "Logistics & distribution", href: "/logistics-distribution" },
-  { label: "CSR support", href: "/csr-collaboration" },
+  { label: "All services", href: "/services" },
+  { label: "Disaster relief", href: "/services#disaster-relief" },
+  { label: "NGO procurement", href: "/services#ngo-procurement" },
+  {
+    label: "Logistics & distribution",
+    href: "/services#logistics-distribution",
+  },
+  {
+    label: "Solar & sustainable energy",
+    href: "/services#solar-energy-solutions",
+  },
+  {
+    label: "Food & emergency meals",
+    href: "/services#food-emergency-meal-distribution",
+  },
 ];
 
 const companyLinks = [
   { label: "About us", href: "/about-us" },
   { label: "Products & kits", href: "/products" },
+  { label: "CSR programmes", href: "/csr-collaboration" },
   { label: "Impact stories", href: "/impact" },
   { label: "Our partners", href: "/partners" },
   { label: "Our presence", href: "/#presence" },

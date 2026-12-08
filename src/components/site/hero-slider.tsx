@@ -8,19 +8,19 @@ const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 const slides = [
   {
-    image: "/images/education-kits.jpeg",
+    image: "/images/education-kits-jpeg.webp",
     alt: "Students gathered around a learning display in a community classroom",
     category: "Education & community",
     title: "A brighter start begins with access.",
   },
   {
-    image: "/images/ration-kits.jpeg",
+    image: "/images/ration-kits.webp",
     alt: "Food essentials prepared for community relief programs",
     category: "Relief essentials",
     title: "The right essentials, ready to move.",
   },
   {
-    image: "/images/solar-products.jpeg",
+    image: "/images/solar-products.webp",
     alt: "Solar panels and solar-powered products ready for distribution",
     category: "Solar & livelihoods",
     title: "Powering opportunity, sustainably.",

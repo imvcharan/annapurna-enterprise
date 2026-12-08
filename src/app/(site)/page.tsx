@@ -6,16 +6,23 @@ import HeroSlider from "@/components/site/hero-slider";
 import IndiaPresenceMap from "@/components/site/india-presence-map";
 import ImpactVideoPlayer from "@/components/site/impact-video-player";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
+import ServiceCardCarousel from "@/components/site/service-card-carousel";
 import TestimonialCarousel from "@/components/site/testimonial-carousel";
 import JsonLd from "@/components/site/json-ld";
 import { getSiteContent } from "@/lib/site-content";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
+import {
+  averageDeliveryTime,
+  csrSteps,
+  productCards,
+  serviceCards,
+} from "@/lib/site-pages";
 import styles from "./page.module.css";
 
 const metrics = [
   { value: "22+", label: "States reached", icon: "coverage" },
   { value: "50+", label: "NGO partners", icon: "partners" },
-  { value: "2-3 days", label: "Average delivery", icon: "delivery" },
+  { value: averageDeliveryTime, label: "Average delivery", icon: "delivery" },
   { value: "1,00,000+", label: "Kits delivered", icon: "kits" },
 ] as const;
 
@@ -67,63 +74,13 @@ function MetricIcon({ name }: { name: MetricIconName }) {
   );
 }
 
-const services = [
-  {
-    number: "01",
-    title: "Disaster relief supplies",
-    description:
-      "Food, hygiene, and shelter essentials prepared for fast, coordinated response when communities need them most.",
-    link: "Explore relief support",
-    href: "/disaster-relief-supplies",
-  },
-  {
-    number: "02",
-    title: "NGO procurement",
-    description:
-      "Thoughtful sourcing and quality-checked procurement, tailored to your program, people, and timeline.",
-    link: "Plan your procurement",
-    href: "/ngo-procurement",
-  },
-  {
-    number: "03",
-    title: "End-to-end logistics",
-    description:
-      "Reliable pan-India movement and last-mile delivery, from the first dispatch to the final handover.",
-    link: "See how we deliver",
-    href: "/logistics-distribution",
-  },
-];
-
-const solutions = [
-  {
-    title: "Education & learning",
-    description: "Learning tools that help young minds thrive.",
-    image: "/images/education-learning.png",
-    alt: "Education and learning program for school and community students",
-    items: "Learning kits · Stationery · Sports",
-  },
-  {
-    title: "Hygiene & care",
-    description: "Personal care essentials that support wellbeing and dignity.",
-    image: "/images/livelihood-kits.jpeg",
-    alt: "Personal hygiene essentials arranged for community distribution",
-    items: "Hygiene kits · Menstrual care · Toiletries",
-  },
-  {
-    title: "Food & ration kits",
-    description: "Nutritious food essentials for relief and community programs.",
-    image: "/images/ration-kits.jpeg",
-    alt: "Ration staples prepared for a community food assistance kit",
-    items: "Food kits · Monthly supplies · Essentials",
-  },
-  {
-    title: "Disaster response",
-    description: "Community-first support when urgent supplies are needed.",
-    image: "/images/flood-relief-distribution.jpeg",
-    alt: "Relief supplies at a community flood response program",
-    items: "Flood relief · Emergency kits · On-ground support",
-  },
-];
+const services = serviceCards
+  .filter((service) => service.id !== "csr-support")
+  .map((service, index) => ({
+    ...service,
+    number: String(index + 1).padStart(2, "0"),
+  }));
+const productPreviews = productCards.slice(0, 4);
 
 const testimonials = [
   {
@@ -247,81 +204,76 @@ async function HomePageContent() {
             <div>
               <p className={styles.sectionEyebrow}>What we do</p>
               <h2 id="services-title">
-                One partner.
-                <span>Every step of the way.</span>
+                Capabilities to keep
+                <span>programmes moving.</span>
               </h2>
             </div>
             <p className={styles.sectionIntro}>
-              We bring sourcing, supply, and on-ground delivery together so
-              your team can stay focused on the people behind every program.
+              Explore emergency response, procurement, logistics, and solar
+              sourcing. CSR programme delivery has its own dedicated page.
             </p>
           </div>
 
-          <div className={styles.serviceGrid}>
-            {services.map((service) => (
-              <article className={styles.serviceCard} key={service.number}>
-                <div className={styles.serviceTop}>
-                  <span className={styles.serviceNumber}>{service.number}</span>
-                  <span className={styles.serviceArrow} aria-hidden="true">
-                    <ArrowIcon />
-                  </span>
-                </div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <Link className={styles.textLink} href={service.href}>
-                  {service.link} <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </article>
-            ))}
+          <div className={styles.serviceShowcase}>
+            <ServiceCardCarousel services={services} />
+            <Link className={styles.textLink} href="/services">
+              See all services <span aria-hidden="true">&rarr;</span>
+            </Link>
           </div>
         </div>
       </section>
 
       <section
         className={`${styles.section} ${styles.solutionsSection}`}
-        id="solutions"
-        aria-labelledby="solutions-title"
+        id="products"
+        aria-labelledby="products-title"
       >
         <div className={styles.container}>
           <div className={styles.sectionHeading}>
             <div>
-              <p className={styles.sectionEyebrow}>Our solutions</p>
-              <h2 id="solutions-title">
-                Essential support,
-                <span>thoughtfully delivered.</span>
+              <p className={styles.sectionEyebrow}>Products &amp; kits</p>
+              <h2 id="products-title">
+                Essential supplies
+                <span>for community programmes.</span>
               </h2>
             </div>
             <p className={styles.sectionIntro}>
-              Quality essentials for the causes and communities you serve.
-              Every solution is shaped around your program&apos;s needs.
+              Browse the product range, with tailored quantities and kits
+              available for your programme.
             </p>
           </div>
 
           <div className={styles.solutionGrid}>
-            {solutions.map((solution, index) => (
+            {productPreviews.map((product, index) => (
               <article
                 className={styles.solutionCard}
-                key={solution.title}
+                key={product.id}
               >
                 <div className={styles.solutionImage}>
                   <Image
-                    src={solution.image}
-                    alt={solution.alt}
+                    src={product.image}
+                    alt={product.alt}
                     fill
                     sizes="(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 25vw"
                   />
                   <span className={styles.solutionIndex}>
-                    0{index + 1} <span aria-hidden="true">/</span> 04
+                    0{index + 1} <span aria-hidden="true">/</span>{" "}
+                    {String(productPreviews.length).padStart(2, "0")}
                   </span>
                 </div>
                 <div className={styles.solutionBody}>
-                  <h3>{solution.title}</h3>
-                  <p>{solution.description}</p>
-                  <span>{solution.items}</span>
+                  <h3>
+                    <Link href={`/products#${product.id}`}>{product.title}</Link>
+                  </h3>
+                  <p>{product.description}</p>
+                  <span>{product.label}</span>
                 </div>
               </article>
             ))}
           </div>
+          <Link className={styles.textLink} href="/products">
+            Browse all products &amp; kits <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
       </section>
 
@@ -349,11 +301,11 @@ async function HomePageContent() {
               </li>
               <li>
                 <span aria-hidden="true">02</span>
-                Fast delivery, with an average of 2-3 days
+                Flexible supply mixes for different programme needs
               </li>
               <li>
                 <span aria-hidden="true">03</span>
-                Quality products at competitive prices
+                Coordinated sourcing through last-mile delivery
               </li>
               <li>
                 <span aria-hidden="true">04</span>
@@ -400,22 +352,12 @@ async function HomePageContent() {
             </Link>
           </div>
           <ol className={styles.csrSteps}>
-            <li>
-              <span>01</span>
-              <strong>Need assessment</strong>
-            </li>
-            <li>
-              <span>02</span>
-              <strong>Thoughtful procurement</strong>
-            </li>
-            <li>
-              <span>03</span>
-              <strong>On-ground execution</strong>
-            </li>
-            <li>
-              <span>04</span>
-              <strong>Impact reporting</strong>
-            </li>
+            {csrSteps.map((step) => (
+              <li key={step.number}>
+                <span>{step.number}</span>
+                <strong>{step.title}</strong>
+              </li>
+            ))}
           </ol>
         </div>
       </section>

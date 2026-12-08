@@ -239,6 +239,7 @@ function CardsSection({
         <div
           className={styles.cardGrid}
           data-columns={section.columns ?? 3}
+          data-card-layout={section.cardLayout}
         >
           {section.cards.map((card) => (
             <Card card={card} key={`${section.title}-${card.title}`} />

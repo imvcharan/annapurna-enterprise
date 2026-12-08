@@ -19,6 +19,7 @@ export type PageSection =
       intro?: string;
       cards: PageCard[];
       columns?: 2 | 3 | 4;
+      cardLayout?: "image-overlay";
       tone?: "light" | "dark" | "sage";
     }
   | {
@@ -87,98 +88,164 @@ export type SitePage = {
   sections: PageSection[];
 };
 
-const serviceCards: PageCard[] = [
+export const averageDeliveryTime = "2–3 days";
+
+export const serviceCards: (PageCard & {
+  number: string;
+  id: string;
+})[] = [
   {
+    number: "01",
     title: "Disaster relief solutions",
     description:
       "Immediate relief materials including food kits, hygiene kits, shelter kits, and emergency supplies.",
-    image: "/images/disaster-relief-solutions.png",
-    alt: "Disaster relief kits and emergency supplies at a response center",
+    image: "/images/disaster-relief-solutions-service.webp",
+    alt: "Team members preparing emergency food kits for disaster relief",
     label: "Rapid response",
     id: "disaster-relief",
-    href: "/disaster-relief-supplies",
-    linkLabel: "Explore relief solutions",
   },
   {
+    number: "02",
     title: "NGO procurement solutions",
     description:
       "End-to-end procurement of quality products tailored to NGO needs, with bulk discounts and flexible terms.",
-    image: "/images/ngo-procurement-solutions.png",
-    alt: "NGO procurement supplies organized for reliable sourcing",
+    image: "/images/ngo-procurement-service.webp",
+    alt: "NGO procurement and relief supplies arranged in ready-to-distribute kits",
     label: "Program-ready sourcing",
     id: "ngo-procurement",
-    href: "/ngo-procurement",
-    linkLabel: "Explore procurement",
   },
   {
+    number: "03",
     title: "Logistics & distribution",
     description:
       "Efficient pan-India logistics, last-mile delivery, real-time tracking, and reliable courier partners.",
-    image: "/images/logistics-distribution.png",
-    alt: "Annapurna Enterprises logistics warehouse and distribution fleet",
+    image: "/images/logistics-distribution-service.webp",
+    alt: "Emergency relief truck being prepared for night-time distribution",
     label: "Last-mile delivery",
     id: "logistics-distribution",
-    href: "/logistics-distribution",
-    linkLabel: "Explore delivery",
   },
   {
+    number: "04",
     title: "CSR support",
     description:
-      "Support for planning, executing, and measuring the impact of comprehensive CSR initiatives.",
-    image: "/images/csr-support.png",
-    alt: "Community education and sustainable development CSR activities",
+      "Plan and coordinate community programmes with local partners, from implementation through progress reporting.",
+    image: "/images/csr-support-service.webp",
+    alt: "Team members preparing essential supply kits for a community program",
     label: "From plan to impact",
     id: "csr-support",
-    href: "/csr-collaboration",
-    linkLabel: "Explore CSR support",
+  },
+  {
+    number: "05",
+    title: "Solar & sustainable energy solutions",
+    description:
+      "Coordinate sourcing and delivery of solar lights and other sustainable-energy products for community initiatives.",
+    image: "/images/solar-sustainable-energy-service.webp",
+    alt: "Rooftop solar panel installation in Kothapalli, Tamil Nadu",
+    label: "Community energy",
+    id: "solar-energy-solutions",
+  },
+  {
+    number: "06",
+    title: "Food & Emergency Meal Distribution",
+    description:
+      "Coordinate food-kit delivery and emergency meals for communities, from sourcing and preparation through last-mile distribution.",
+    image: "/images/food-emergency-meal-distribution.jpeg",
+    alt: "Emergency food and essential supplies prepared for community distribution",
+    label: "Food security",
+    id: "food-emergency-meal-distribution",
   },
 ];
 
-const productCards: PageCard[] = [
+export const productCards: (PageCard & {
+  id: string;
+  image: string;
+  alt: string;
+  label: string;
+})[] = [
   {
     title: "Education kits",
     description: "Smart TVs, stationery, and sports kits for learning programs.",
-    image: "/images/educational-kits.jpg",
+    image: "/images/educational-kits.webp",
     alt: "School backpack, stationery, and supplies arranged for a student",
     label: "Learn & grow",
+    id: "education-kits",
+  },
+  {
+    title: "Food & ration supplies",
+    description:
+      "Food staples and recurring ration supplies for community programmes.",
+    image: "/images/ration-kits.webp",
+    alt: "Food staples arranged for a community ration programme",
+    label: "Food security",
+    id: "food-ration-supplies",
   },
   {
     title: "Livelihood kits",
-    description: "Ration kits, monthly supplies, and hygiene essentials.",
-    image: "/images/livelihood-kits.jpg",
-    alt: "Boxes of livelihood supplies stocked in a distribution warehouse",
-    label: "Everyday essentials",
+    description:
+      "Programme-ready supplies for skills development and livelihood initiatives.",
+    image: "/images/livelihood-kits-jpg.webp",
+    alt: "Livelihood supplies prepared for a community programme",
+    label: "Skills & livelihoods",
+    id: "livelihood-kits",
   },
   {
     title: "Medical supplies",
     description: "Medical equipment and surgical kits for relief operations.",
-    image: "/images/medical-kits.jpg",
-    video: "/videos/product-medical-supplies.mp4",
-    alt: "Stocked medical supply boxes ready for distribution",
+    image: "/images/medical-supply-card.webp",
+    alt: "Medical supplies and healthcare essentials ready for distribution",
     label: "Health & care",
+    id: "medical-supplies",
   },
   {
     title: "Disaster relief kits",
     description: "Food, hygiene, and shelter essentials for emergencies.",
-    image: "/images/disaster-relief-kits.png",
-    video: "/videos/product-disaster-relief-kits.mp4",
-    alt: "Emergency disaster relief kits and response supplies",
+    image: "/images/disaster-relief-service.jpeg",
+    alt: "Disaster relief grocery kits ready for distribution in Bounsi, Bihar",
     label: "Ready for response",
+    id: "disaster-relief-kits",
   },
   {
     title: "Solar products",
     description: "Solar street lights, lamps, and torches.",
-    image: "/images/solar-product-supply.png",
-    video: "/videos/product-solar-products.mp4",
-    alt: "Solar panels, lights, and sustainable energy products",
+    image: "/images/solar-products-card.webp",
+    alt: "Solar products for community lighting and sustainable energy",
     label: "Sustainable energy",
+    id: "solar-products",
   },
   {
     title: "Shelter kits",
     description: "Tents, tarpaulins, rope, and blankets for emergency shelter.",
-    image: "/images/shelter-kits-card.png",
+    image: "/images/shelter-kits-card.webp",
     alt: "Annapurna Enterprises shelter kit with tarpaulin, rope, and tools",
     label: "Safe shelter",
+    id: "shelter-kits",
+  },
+];
+
+export const csrSteps = [
+  {
+    number: "01",
+    title: "Listen & define",
+    description:
+      "Understand community priorities, geography, timelines, and intended outcomes.",
+  },
+  {
+    number: "02",
+    title: "Co-design",
+    description:
+      "Build a practical plan with clear responsibilities, partners, and milestones.",
+  },
+  {
+    number: "03",
+    title: "Deliver together",
+    description:
+      "Coordinate implementation with local NGOs and community teams.",
+  },
+  {
+    number: "04",
+    title: "Review & report",
+    description:
+      "Share progress, learnings, and outcome updates with your team and stakeholders.",
   },
 ];
 
@@ -232,9 +299,9 @@ const productsPage: SitePage = {
   accent: "for every cause.",
   eyebrow: "Our products & kits",
   description:
-    "Browse ready-to-ship categories for disaster relief, healthcare, education, livelihood, and sustainable energy.",
-  image: "/images/products-hero.png",
-  imageAlt: "Relief supplies, health services, education, livelihoods, and solar programs",
+    "Browse the tangible supplies and kits our team can source for education, food security, health, livelihoods, emergency response, and sustainable energy programmes.",
+  image: "/images/products-hero-warehouse.webp",
+  imageAlt: "Warehouse stocked with emergency food supplies for distribution",
   imageLabel: "Essentials for every program",
   primaryAction: { label: "Contact our team", href: "/contact" },
   secondaryAction: { label: "Explore our services", href: "/services" },
@@ -253,395 +320,56 @@ const productsPage: SitePage = {
       eyebrow: "Bulk ordering",
       title: "The right mix. The right quantity.",
       paragraphs: [
-        "Bulk orders are available for NGOs, CSR teams, and government organizations. Our team can help shape quantities and product combinations around your program.",
+        "Plan quantities and product combinations around your programme. For sourcing, supplier coordination, or end-to-end procurement, explore our NGO procurement service.",
       ],
-      image: "/images/ration-kits.jpeg",
-      video: "/videos/product-bulk-ordering.mp4",
+      image: "/images/ration-kits.webp",
+      video: "/videos/product-bulk-ordering-20260818-h264.mp4",
       alt: "Food essentials arranged for a community support kit",
       bullets: [
-        "Customizable quantities",
-        "Special NGO pricing",
-        "Flexible payment terms",
-        "Quality assurance",
+        "Programme-specific quantities",
+        "Combined product categories",
+        "Custom kit contents",
       ],
-    },
-    {
-      type: "cards",
-      eyebrow: "Why Annapurna",
-      title: "A dependable supply partner.",
-      cards: [
-        {
-          title: "Quality verified",
-          description:
-            "Products are sourced from verified suppliers and quality checked.",
-          label: "01",
-        },
-        {
-          title: "Competitive pricing",
-          description:
-            "Bulk discounts and special pricing are available for NGOs and non-profits.",
-          label: "02",
-        },
-        {
-          title: "Quick delivery",
-          description:
-            "Average delivery is 2–3 days across India, with tracking.",
-          label: "03",
-        },
-        {
-          title: "Customizable",
-          description:
-            "Tailor products and quantities to your specific requirements.",
-          label: "04",
-        },
-      ],
-      columns: 4,
     },
   ],
 };
 
 export const sitePages: Record<string, SitePage> = {
   services: {
-    title: "End-to-end solutions",
-    accent: "for every need.",
+    title: "Services built",
+    accent: "around your work.",
     eyebrow: "Our services",
     description:
-      "From emergency relief to ongoing CSR programs, we bring procurement, logistics, and on-ground support together.",
-    image: "/images/solution-for-every-need.png",
-    imageAlt: "Community programs supporting food security, healthcare, livelihoods, and education",
+      "Choose the capability you need: emergency response, procurement, logistics, CSR programme support, or coordinated solar-product sourcing.",
+    image: "/images/services-hero-community.webp",
+    imageAlt: "Community team preparing emergency food supplies for distribution",
     imageLabel: "Built for the moment that matters",
     primaryAction: {
       label: "Contact our team",
       href: "/contact",
     },
     secondaryAction: {
-      label: "See how we work",
-      href: "#our-approach",
+      label: "Browse products & kits",
+      href: "/products",
     },
     sections: [
       {
         type: "cards",
-        eyebrow: "One connected network",
-        title: "Support for every step.",
+        eyebrow: "How we support your work",
+        title: "Clear capabilities. One place to start.",
         intro:
-          "Choose the service that fits your program. Our team can combine capabilities around your needs and timeline.",
-        cards: [
-          ...serviceCards,
-          {
-            title: "Monthly ration supplies",
-            description:
-              "Scheduled ration supplies for ashrams and welfare organizations, with quantities and delivery plans tailored to the people they support.",
-            image: "/images/monthly-ration-supplies.png",
-            alt: "Monthly ration supplies prepared for community distribution",
-            label: "Recurring community support",
-            id: "monthly-ration-supplies",
-            href: "/contact",
-            linkLabel: "Contact our team",
-          },
-        ],
+          "Explore our delivery capabilities. Browse tangible supplies separately in Products & kits.",
+        cards: serviceCards,
         columns: 3,
       },
       {
-        type: "steps",
-        eyebrow: "Our approach",
-        title: "From the first brief to final delivery.",
-        intro:
-          "A coordinated process keeps the right essentials moving toward the people who need them.",
-        items: [
-          {
-            number: "01",
-            title: "Understand the need",
-            description:
-              "Align on your program, community, quantities, and timeline.",
-          },
-          {
-            number: "02",
-            title: "Source with care",
-            description:
-              "Procure and quality-check essentials to match your requirements.",
-          },
-          {
-            number: "03",
-            title: "Move with purpose",
-            description:
-              "Coordinate packaging, logistics, and last-mile delivery.",
-          },
-          {
-            number: "04",
-            title: "Measure the work",
-            description:
-              "Support execution and impact reporting for CSR initiatives.",
-          },
-        ],
-      },
-      {
-        type: "cards",
-        eyebrow: "Why choose us",
-        title: "Reliable where it matters most.",
-        cards: [
-          {
-            title: "Pan-India presence",
-            description:
-              "A nationwide network supporting delivery across major regions.",
-            label: "01",
-          },
-          {
-            title: "Fast delivery",
-            description:
-              "Average delivery within 2–3 days across India.",
-            label: "02",
-          },
-          {
-            title: "Quality assured",
-            description:
-              "Verified suppliers and quality control for essential products.",
-            label: "03",
-          },
-          {
-            title: "Cost effective",
-            description:
-              "Bulk discounts and flexible terms for NGOs and partners.",
-            label: "04",
-          },
-        ],
-        columns: 4,
-      },
-    ],
-  },
-  "disaster-relief-supplies": {
-    title: "Relief that arrives",
-    accent: "when it matters.",
-    eyebrow: "Disaster relief solutions",
-    description:
-      "Immediate response with food kits, hygiene kits, shelter kits, and emergency supplies for organizations supporting communities in crisis.",
-    image: "/images/flood-relief-distribution.jpeg",
-    imageAlt: "Essential relief supplies prepared for community distribution",
-    imageLabel: "Rapid response · Community first",
-    primaryAction: { label: "Request emergency support", href: "/contact" },
-    secondaryAction: { label: "Explore all services", href: "/services" },
-    sections: [
-      {
-        type: "cards",
-        eyebrow: "Relief essentials",
-        title: "The essentials, thoughtfully prepared.",
-        intro:
-          "Kit contents can be shaped around the situation, partner requirements, and needs of affected communities.",
-        cards: [
-          {
-            title: "Food kits",
-            description:
-              "Essential food supplies for families and relief operations.",
-            label: "Immediate needs",
-          },
-          {
-            title: "Hygiene kits",
-            description:
-              "Personal care and sanitation essentials for community support.",
-            label: "Health & dignity",
-          },
-          {
-            title: "Shelter kits",
-            description:
-              "Tents, tarpaulins, rope, blankets, and other shelter essentials.",
-            label: "Safety & shelter",
-          },
-          {
-            title: "Emergency supplies",
-            description:
-              "Program-specific essentials coordinated for rapid response.",
-            label: "Custom support",
-          },
-        ],
-        columns: 2,
-      },
-      {
-        type: "steps",
-        eyebrow: "Rapid response",
-        title: "Coordinate the work. Move the essentials.",
-        items: [
-          {
-            number: "01",
-            title: "Assess",
-            description:
-              "Understand the immediate needs, quantities, and delivery locations.",
-          },
-          {
-            number: "02",
-            title: "Prepare",
-            description:
-              "Source, quality-check, and package the required relief materials.",
-          },
-          {
-            number: "03",
-            title: "Deliver",
-            description:
-              "Coordinate logistics and distribution with relief partners.",
-          },
-        ],
-      },
-      {
-        type: "stats",
-        eyebrow: "Flood relief · Assam",
-        items: [
-          { value: "5,000+", label: "Beneficiaries supported" },
-          { value: "48 hours", label: "Relief delivery response" },
-        ],
-      },
-    ],
-  },
-  "ngo-procurement": {
-    title: "Procurement built",
-    accent: "around your program.",
-    eyebrow: "NGO procurement solutions",
-    description:
-      "End-to-end procurement of quality products tailored to NGO needs, with bulk discounts and flexible payment terms.",
-    image: "/images/ration-kits.jpeg",
-    imageAlt: "Food essentials arranged for a community program",
-    imageLabel: "Quality essentials · Program-ready",
-    primaryAction: { label: "Discuss your requirements", href: "/contact" },
-    secondaryAction: { label: "Browse products", href: "/products" },
-    sections: [
-      {
-        type: "cards",
-        eyebrow: "Procurement support",
-        title: "A simpler way to source what you need.",
-        cards: [
-          {
-            title: "Tailored product mix",
-            description:
-              "Build a supply list around your program, people, and requirements.",
-            label: "01",
-          },
-          {
-            title: "Bulk ordering",
-            description:
-              "Coordinate larger quantities for NGO and CSR initiatives.",
-            label: "02",
-          },
-          {
-            title: "Flexible terms",
-            description:
-              "Discuss payment terms and delivery needs with our team.",
-            label: "03",
-          },
-          {
-            title: "Quality assurance",
-            description:
-              "Products sourced from verified suppliers and quality checked.",
-            label: "04",
-          },
-        ],
-        columns: 2,
-      },
-      {
-        type: "story",
-        eyebrow: "Made for mission-led teams",
-        title: "Keep your focus on the people behind every program.",
-        paragraphs: [
-          "We bring product sourcing and supply coordination together, so NGO teams can plan essential procurement around their program needs.",
-          "From education and livelihood kits to relief and hygiene supplies, our team can help coordinate the right mix and quantities.",
-        ],
-        image: "/images/education-kits.jpeg",
-        alt: "Students taking part in a community learning program",
-        bullets: [
-          "Education and learning essentials",
-          "Ration and livelihood kits",
-          "Hygiene and relief supplies",
-        ],
-      },
-      {
         type: "cta",
-        eyebrow: "Start with your requirements",
-        title: "Tell us what your program needs.",
+        eyebrow: "Need a combination of services?",
+        title: "Start with your programme requirements.",
         description:
-          "Share your product list, quantities, and timeline to plan the next step.",
-        action: "Contact our team",
+          "Tell us your goals, quantities, locations, and timeline. We’ll help identify the right capabilities and next steps.",
+        action: "Discuss your requirements",
         href: "/contact",
-      },
-    ],
-  },
-  "logistics-distribution": {
-    title: "Reliable logistics.",
-    accent: "Right to the last mile.",
-    eyebrow: "Logistics & distribution",
-    description:
-      "Coordinate pan-India movement, last-mile delivery, tracking, and dependable courier partners for rapid distribution.",
-    image: "/images/logistics-distribution.png",
-    imageAlt: "Annapurna Enterprises logistics warehouse and distribution fleet",
-    imageLabel: "From dispatch to doorstep",
-    primaryAction: { label: "Plan a delivery", href: "/contact" },
-    secondaryAction: { label: "Explore all services", href: "/services" },
-    sections: [
-      {
-        type: "cards",
-        eyebrow: "A connected delivery network",
-        title: "Make every movement count.",
-        cards: [
-          {
-            title: "Pan-India logistics",
-            description:
-              "Coordinate movement of essentials across major regions.",
-            label: "Nationwide",
-          },
-          {
-            title: "Last-mile delivery",
-            description:
-              "Support distribution beyond the main transport route.",
-            label: "On the ground",
-          },
-          {
-            title: "Real-time tracking",
-            description:
-              "Keep visibility on shipments as supplies make their way to the destination.",
-            label: "Informed",
-          },
-          {
-            title: "Courier partners",
-            description:
-              "Work with reliable courier partners to support rapid distribution.",
-            label: "Reliable",
-          },
-        ],
-        columns: 2,
-      },
-      {
-        type: "steps",
-        eyebrow: "From warehouse to handover",
-        title: "A clear route for every delivery.",
-        items: [
-          {
-            number: "01",
-            title: "Prepare",
-            description:
-              "Confirm products, quantities, and destination details.",
-          },
-          {
-            number: "02",
-            title: "Pack",
-            description:
-              "Coordinate packaging and dispatch readiness.",
-          },
-          {
-            number: "03",
-            title: "Move",
-            description:
-              "Use a reliable logistics network for pan-India delivery.",
-          },
-          {
-            number: "04",
-            title: "Distribute",
-            description:
-              "Support last-mile delivery and program distribution.",
-          },
-        ],
-      },
-      {
-        type: "stats",
-        eyebrow: "Delivery at a glance",
-        items: [
-          { value: "2–3 days", label: "Average delivery across India" },
-          { value: "Pan-India", label: "Logistics and distribution" },
-        ],
       },
     ],
   },
@@ -651,7 +379,7 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "About Annapurna",
     description:
       "Annapurna Enterprises supports communities across India through education, livelihood development, and crisis response.",
-    image: "/images/annapurna-about-hero.png",
+    image: "/images/annapurna-about-hero.webp",
     imageAlt: "Community children sharing a meal during an Annapurna social impact program",
     imageLabel: "Committed to social impact",
     primaryAction: { label: "Work with us", href: "/contact" },
@@ -665,7 +393,7 @@ export const sitePages: Record<string, SitePage> = {
           "Our teams work to deliver essential supplies and partner with NGOs to support lasting community transformation.",
           "We bring procurement, logistics, and practical program support together—helping organizations turn their commitments into action.",
         ],
-        image: "/images/flood-relief-assam.png",
+        image: "/images/flood-relief-assam.webp",
         alt: "Annapurna Enterprises flood-relief response in Assam, delivering emergency kits to affected communities",
         bullets: [
           "Fast, reliable delivery across remote regions",
@@ -699,16 +427,6 @@ export const sitePages: Record<string, SitePage> = {
         ],
         columns: 3,
       },
-      {
-        type: "stats",
-        eyebrow: "Our work at a glance",
-        items: [
-          { value: "22+", label: "States covered" },
-          { value: "50+", label: "NGO partnerships" },
-          { value: "2–3 days", label: "Average delivery" },
-          { value: "1,00,000+", label: "Kits delivered" },
-        ],
-      },
     ],
   },
   partners: {
@@ -717,9 +435,9 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Our partners",
     description:
       "We work with NGOs, corporate partners, and organizations committed to creating lasting social change.",
-    image: "/images/social-impact.png",
-    imageAlt: "Women harvesting vegetables in an Annapurna community agriculture program",
-    imageLabel: "50+ NGO partnerships",
+    image: "/images/partners-hero-flood-relief-kits.webp",
+    imageAlt: "Food and ration essentials arranged for flood relief distribution",
+    imageLabel: "A growing network of partners",
     primaryAction: { label: "Become a partner", href: "/contact" },
     secondaryAction: {
       label: "Explore CSR collaboration",
@@ -790,7 +508,8 @@ export const sitePages: Record<string, SitePage> = {
         cards: [
           {
             title: "Trusted network",
-            description: "Access to 50+ NGO partners and organizations.",
+            description:
+              "Connect with NGO partners and mission-aligned organizations.",
           },
           {
             title: "Impact tracking",
@@ -809,88 +528,20 @@ export const sitePages: Record<string, SitePage> = {
     ],
   },
   products: productsPage,
-  product: productsPage,
-  solutions: {
-    title: "One partner.",
-    accent: "Every step of the way.",
-    eyebrow: "Solutions",
-    description:
-      "Connect essential products with procurement, logistics, and community-focused delivery.",
-    image: "/images/ration-kits.jpeg",
-    imageAlt: "Food essentials prepared for a community program",
-    imageLabel: "Sourcing · Supply · Delivery",
-    primaryAction: { label: "Discuss your program", href: "/contact" },
-    secondaryAction: { label: "Browse products", href: "/products" },
-    sections: [
-      {
-        type: "cards",
-        eyebrow: "Built for your mission",
-        title: "A practical mix of support.",
-        intro:
-          "Choose an essential product category or connect with us to coordinate sourcing, logistics, and on-ground program support.",
-        cards: [
-          ...serviceCards,
-          {
-            title: "Education & learning",
-            description:
-              "Smart TVs, stationery, and sports kits for school and community programs.",
-            image: "/images/education-kits.jpeg",
-            alt: "Students taking part in a community learning program",
-            label: "Learning",
-            href: "/product/education-kits",
-          },
-          {
-            title: "Sustainable energy",
-            description:
-              "Solar street lights, lamps, and torches for community initiatives.",
-            image: "/images/solar-products.jpeg",
-            alt: "Solar products prepared for community distribution",
-            label: "Solar",
-            href: "/products",
-          },
-        ],
-        columns: 3,
-      },
-      {
-        type: "steps",
-        eyebrow: "How we deliver",
-        title: "A connected journey from need to impact.",
-        items: [
-          {
-            number: "01",
-            title: "Understand",
-            description: "Shape the scope around your program and community.",
-          },
-          {
-            number: "02",
-            title: "Source",
-            description: "Coordinate quality essentials and procurement.",
-          },
-          {
-            number: "03",
-            title: "Deliver",
-            description: "Move supplies through logistics to the last mile.",
-          },
-          {
-            number: "04",
-            title: "Measure",
-            description: "Support execution and impact reporting.",
-          },
-        ],
-      },
-    ],
-  },
   impact: {
     title: "Transforming lives",
     accent: "across India.",
     eyebrow: "Impact stories",
     description:
-      "Explore community programs across disaster response, education, and livelihood—and the work behind each one.",
-    image: "/images/our-impact-india.png",
-    imageAlt: "Education, livelihoods, and community support programs across India",
+      "Explore field stories and results across disaster response, education, healthcare, livelihoods, and environmental programmes.",
+    image: "/images/impact-hero-food-supplies.webp",
+    imageAlt: "Bagged food staples prepared for community relief distribution",
     imageLabel: "Timely action. Measurable impact.",
     primaryAction: { label: "Read a case study", href: "/impact-story/flood-relief-assam" },
-    secondaryAction: { label: "Partner with us", href: "/contact" },
+    secondaryAction: {
+      label: "Explore CSR programmes",
+      href: "/csr-collaboration",
+    },
     sections: [
       {
         type: "cards",
@@ -901,9 +552,9 @@ export const sitePages: Record<string, SitePage> = {
             title: "Flood relief in Assam",
             description:
               "Delivered 5,000+ relief kits within 48 hours during the Assam floods.",
-            image: "/images/flood-relief-distribution.jpeg",
+            image: "/images/flood-relief-assam-ration-kits.webp",
             video: "/videos/flood-relief-assam.mp4",
-            alt: "Supplies prepared for flood relief distribution",
+            alt: "Flood relief ration kit with flour, oil, grains, pulses, and spices",
             label: "Disaster relief · June 2026",
             href: "/impact-story/flood-relief-assam",
           },
@@ -911,7 +562,7 @@ export const sitePages: Record<string, SitePage> = {
             title: "Education support in Rajasthan",
             description:
               "Provided smart TVs and stationery kits to 20+ schools, impacting over 2,000 students.",
-            image: "/images/education-kits.jpeg",
+            image: "/images/education-kits-jpeg.webp",
             video: "/videos/education-support-rajasthan.mp4",
             alt: "Students participating in a learning program",
             label: "Education · May 2026",
@@ -920,7 +571,7 @@ export const sitePages: Record<string, SitePage> = {
             title: "Livelihood support in Tamil Nadu",
             description:
               "Distributed monthly ration kits and hygiene supplies to 500+ families.",
-            image: "/images/ration-kits.jpeg",
+            image: "/images/ration-kits.webp",
             video: "/videos/livelihood-tamil-nadu.mp4",
             alt: "Ration essentials arranged for distribution",
             label: "Livelihood · April 2026",
@@ -930,45 +581,87 @@ export const sitePages: Record<string, SitePage> = {
       },
       {
         type: "stats",
-        eyebrow: "Our impact by numbers",
+        eyebrow: "Results from featured programmes",
         items: [
-          { value: "22+", label: "States covered" },
-          { value: "50+", label: "NGO partnerships" },
-          { value: "10,000+", label: "Lives impacted" },
-          { value: "2–3 days", label: "Average delivery" },
+          {
+            value: "5,000+",
+            label: "People supported",
+            detail: "Flood relief · Assam",
+          },
+          {
+            value: "48 hours",
+            label: "Response time",
+            detail: "Flood relief · Assam",
+          },
+          {
+            value: "20+",
+            label: "Schools supported",
+            detail: "Education · Rajasthan",
+          },
+          {
+            value: "500+",
+            label: "Families supported",
+            detail: "Livelihood · Tamil Nadu",
+          },
         ],
       },
       {
         type: "cards",
-        eyebrow: "Where we create impact",
-        title: "Focused on lasting change.",
+        eyebrow: "Community impact areas",
+        title: "The priorities behind our field work.",
+        intro:
+          "These themes describe the community outcomes in our work. Products and delivery capabilities are covered separately on their dedicated pages.",
         cards: [
           {
             title: "Disaster relief",
             description: "Emergency response and essential materials.",
+            image: "/images/disaster-relief.webp",
+            alt: "Disaster relief grocery kit displayed on a delivery truck in Bounsi, Bihar",
+            label: "Crisis response",
           },
           {
             title: "Education",
             description:
               "Educational support and skill development for underserved communities.",
+            image: "/images/impact-education-classroom.webp",
+            alt: "A trainer teaching students in a classroom during an education programme",
+            label: "Learning",
           },
           {
             title: "Healthcare",
             description:
               "Medical camps and healthcare access for rural and remote areas.",
+            image: "/images/healthcare.webp",
+            alt: "N95 respirator masks and protective face masks",
+            label: "Health & wellbeing",
           },
           {
             title: "Livelihood",
             description:
               "Skills training and employment opportunities for economic empowerment.",
+            image: "/images/impact-livelihood-training.webp",
+            alt: "Women taking part in a handicraft and vocational skills training programme",
+            label: "Skills & livelihoods",
           },
           {
             title: "Environment",
             description:
               "Sustainability initiatives and environmental conservation.",
+            image: "/images/environment.webp",
+            alt: "Community members planting saplings at an outdoor restoration site",
+            label: "Sustainability",
+          },
+          {
+            title: "Solar & clean energy",
+            description:
+              "Solar lighting and clean-energy solutions that support communities with limited access to reliable power.",
+            image: "/images/solar-sustainable-energy-service.webp",
+            alt: "Rooftop solar panel installation in Kothapalli, Tamil Nadu",
+            label: "Renewable energy",
           },
         ],
         columns: 3,
+        cardLayout: "image-overlay",
       },
     ],
   },
@@ -977,186 +670,63 @@ export const sitePages: Record<string, SitePage> = {
     accent: "visible in communities.",
     eyebrow: "CSR collaboration",
     description:
-      "Build CSR initiatives with local partners—from clean energy and education to women’s livelihoods and community resilience. We help shape each programme, coordinate implementation, and report on progress.",
-    image: "/images/education-kits.jpeg",
-    imageAlt: "Students taking part in a digital classroom program",
+      "Work with local NGOs and community organizations to plan, deliver, and measure programmes based on local priorities. Clear roles, agreed outcomes, and progress reporting keep each initiative accountable.",
+    image: "/images/csr-collaboration-hero.webp",
+    imageAlt: "CSR team member meeting with a community partner at home",
     imageLabel: "Co-create · Deliver · Measure",
     primaryAction: { label: "Build a CSR programme", href: "/contact" },
     secondaryAction: { label: "Explore our impact", href: "/impact" },
     sections: [
       {
-        type: "cards",
-        eyebrow: "The partnership",
-        title: "From first idea to measurable progress.",
-        intro:
-          "Bring your goals, community insight, and delivery partners together in one practical plan.",
-        cards: [
-          {
-            title: "Purpose-led design",
-            description:
-              "Shape programmes around local priorities and your organisation’s CSR objectives.",
-            label: "01",
-          },
-          {
-            title: "Collaborative partnerships",
-            description:
-              "Coordinate businesses, NGOs, suppliers, and community leaders around shared outcomes.",
-            label: "02",
-          },
-          {
-            title: "Impact clarity",
-            description:
-              "Agree on practical milestones and transparent updates from planning through delivery.",
-            label: "03",
-          },
-          {
-            title: "Responsible delivery",
-            description:
-              "Keep roles clear, involve community partners, and report progress from planning through review.",
-            label: "04",
-          },
-        ],
-        columns: 2,
-      },
-      {
-        type: "stats",
-        eyebrow: "Our reach",
-        title: "A network built to deliver.",
-        items: [
-          { value: "22+", label: "States covered" },
-          { value: "50+", label: "NGO partnerships" },
-          { value: "1,00,000+", label: "Kits delivered" },
-          { value: "2–3 days", label: "Average delivery" },
-        ],
-      },
-      {
-        type: "cards",
-        eyebrow: "Where we can work together",
-        title: "Programmes for resilient, thriving communities.",
-        intro:
-          "Choose a focus area or combine several into a coordinated, locally relevant CSR programme.",
-        cards: [
-          {
-            title: "Solar & sustainability",
-            description:
-              "Explore solar-powered solutions, energy access, and practical sustainability initiatives shaped around local priorities.",
-            image: "/images/solar-products.jpeg",
-            alt: "Solar panels and solar-powered equipment prepared for a community program",
-            label: "Climate action",
-          },
-          {
-            title: "Tree plantation",
-            description:
-              "Support native tree planting and community stewardship to nurture greener, more climate-resilient places.",
-            image: "/images/tree-plantation.png",
-            alt: "Community volunteers planting trees for a greener village",
-            label: "Environment",
-          },
-          {
-            title: "School renovation & science labs",
-            description:
-              "Improve learning spaces with school upgrades, science-lab equipment, and hands-on STEM learning support.",
-            image: "/images/school-renovation-science-labs.png",
-            alt: "Renovated school science and technology lab with students",
-            label: "Better learning spaces",
-          },
-          {
-            title: "Ration supplies",
-            description:
-              "Design CSR-led food-security initiatives with local NGOs, matching essential support to assessed community needs.",
-            image: "/images/ration-kits.jpeg",
-            alt: "Essential food items arranged for ration-kit distribution",
-            label: "Community essentials",
-          },
-          {
-            title: "Emergency disaster relief response",
-            description:
-              "Support CSR-funded preparedness and relief programmes with trusted NGOs, shaped around local risk and recovery needs.",
-            image: "/images/emergency-disaster-relief-response.png",
-            alt: "Emergency disaster relief response distributing essential supplies",
-            label: "Rapid response",
-          },
-          {
-            title: "Women’s empowerment",
-            description:
-              "Support women’s health, skills, and livelihood opportunities in collaboration with trusted local partners.",
-            image: "/images/livelihood-kits.jpeg",
-            alt: "Hygiene essentials included in a community support kit",
-            label: "Opportunity & wellbeing",
-          },
-          {
-            title: "Educational development",
-            description:
-              "Invest in digital learning, educational materials, scholarships, and programmes that help students thrive.",
-            image: "/images/educational-development.png",
-            alt: "Community educational development with students and learning resources",
-            label: "Learning for the future",
-          },
-        ],
-        columns: 3,
-      },
-      {
         type: "steps",
-        eyebrow: "How we work",
-        title: "A clear path from commitment to community impact.",
+        eyebrow: "Programme delivery",
+        title: "From community need to accountable action.",
         intro:
-          "A collaborative process keeps the programme grounded, coordinated, and accountable.",
-        items: [
-          {
-            number: "01",
-            title: "Listen & define",
-            description:
-              "Understand community priorities, geography, timelines, and intended outcomes.",
-          },
-          {
-            number: "02",
-            title: "Co-design",
-            description:
-              "Build a practical plan with clear responsibilities, partners, and milestones.",
-          },
-          {
-            number: "03",
-            title: "Deliver together",
-            description:
-              "Activate the programme with local NGOs and community teams, keeping participation and intended outcomes at the centre.",
-          },
-          {
-            number: "04",
-            title: "Review & report",
-            description:
-              "Share progress, learnings, and outcome updates with your team and stakeholders.",
-          },
-        ],
+          "We align goals, responsibilities, delivery partners, and reporting before a programme begins.",
+        items: csrSteps,
       },
       {
         type: "cards",
-        eyebrow: "Connected outcomes",
-        title: "Progress that reaches beyond one project.",
+        eyebrow: "Partnership themes",
+        title: "Focused themes. Lasting community value.",
         intro:
-          "Well-designed CSR programmes can support healthier, more capable, and more resilient communities.",
+          "Focused themes where our collaborations deliver the most value.",
         cards: [
           {
-            title: "Health & wellness",
+            title: "Health & Wellness",
             description:
-              "Strengthen wellbeing through access to essential supplies and community-led health initiatives.",
+              "Health camps, community screenings, and wellness programmes designed for lasting care.",
+            image: "/images/healthcare.webp",
+            alt: "N95 respirator masks and protective face masks",
+            label: "Community wellbeing",
           },
           {
-            title: "Education & skills",
+            title: "Education & Skills",
             description:
-              "Help learners build knowledge and practical skills for a changing future.",
+              "Scholarships, digital learning, and livelihood training that empower future generations.",
+            image: "/images/impact-education-classroom.webp",
+            alt: "A trainer teaching students in a classroom during an education programme",
+            label: "Learning",
           },
           {
-            title: "Environment & conservation",
+            title: "Environment & Conservation",
             description:
-              "Support responsible resource use, greener spaces, and local environmental action.",
+              "Sustainability projects, tree planting, and eco-solutions to protect people and planet.",
+            image: "/images/environment.webp",
+            alt: "Community members planting saplings at an outdoor restoration site",
+            label: "Sustainability",
           },
           {
-            title: "Economic empowerment",
+            title: "Economic Empowerment",
             description:
-              "Create pathways to skills, livelihoods, and greater economic participation.",
+              "Income support, market access, and entrepreneurship programmes that build economic resilience.",
+            image: "/images/impact-livelihood-training.webp",
+            alt: "Women taking part in a handicraft and vocational skills training programme",
+            label: "Livelihoods",
           },
         ],
-        columns: 2,
+        columns: 4,
+        cardLayout: "image-overlay",
       },
       {
         type: "partners",
@@ -1183,68 +753,12 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Contact Annapurna",
     description:
       "Connect with us for product quotes, CSR partnerships, NGO collaborations, or emergency support.",
-    image: "/images/flood-relief-assam.png",
+    image: "/images/flood-relief-assam.webp",
     imageAlt: "Annapurna Enterprises community relief work",
     imageLabel: "Our team is ready to assist",
     primaryAction: { label: "Call +91 72782 10669", href: "tel:+917278210669" },
     secondaryAction: { label: "Send a message", href: "#contact-form" },
     sections: [{ type: "contact" }],
-  },
-  "product/education-kits": {
-    title: "Tools for learning.",
-    accent: "Room to grow.",
-    eyebrow: "Education kits",
-    description:
-      "Learning essentials for schools, CSR initiatives, and NGO programs—from digital classrooms to stationery and sports.",
-    image: "/images/education-kits.jpeg",
-    imageAlt: "Students participating in a community learning program",
-    imageLabel: "Education & learning",
-    primaryAction: { label: "Discuss an education kit", href: "/contact" },
-    secondaryAction: { label: "Back to all products", href: "/products" },
-    sections: [
-      {
-        type: "cards",
-        eyebrow: "What we offer",
-        title: "A more complete learning experience.",
-        cards: [
-          {
-            title: "Smart TVs for digital learning",
-            description:
-              "Support interactive lessons, access to digital content, and engaging classroom experiences.",
-            label: "Digital learning",
-          },
-          {
-            title: "Stationery kits",
-            description:
-              "Notebooks, pens, pencils, erasers, sharpeners, and drawing materials for everyday academic needs.",
-            label: "Everyday learning",
-          },
-          {
-            title: "Sports kits",
-            description:
-              "Indoor and outdoor equipment such as footballs, cricket kits, and skipping ropes.",
-            label: "Holistic development",
-          },
-        ],
-        columns: 3,
-      },
-      {
-        type: "story",
-        eyebrow: "Made for your program",
-        title: "Customizable, durable, and impact driven.",
-        paragraphs: [
-          "Education kits can be tailored to institutional requirements and are suited to CSR initiatives, school programs, and NGO projects.",
-          "The goal is to support digital transformation, provide essential learning tools, and encourage physical development.",
-        ],
-        image: "/images/education-kits.jpeg",
-        alt: "A community education activity with students",
-        bullets: [
-          "High-quality, cost-effective solutions",
-          "Customizable kit contents",
-          "Support for schools and community programs",
-        ],
-      },
-    ],
   },
   "impact-story": {
     title: "Flood relief.",
@@ -1252,8 +766,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Impact story · June 2026",
     description:
       "Timely supplies and coordinated logistics helped bring essential support to families affected by severe flooding.",
-    image: "/images/flood-relief-assam.png",
-    imageAlt: "Flood relief case study from Assam",
+    image: "/images/flood-relief-assam-ration-kits.webp",
+    imageAlt: "Food ration supplies prepared for flood relief in Assam",
     imageLabel: "Rapid response · Community first",
     primaryAction: { label: "Partner with us", href: "/contact" },
     secondaryAction: { label: "All impact stories", href: "/impact" },
@@ -1265,8 +779,8 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Impact story · June 2026",
     description:
       "Timely supplies and coordinated logistics helped bring essential support to families affected by severe flooding.",
-    image: "/images/flood-relief-assam.png",
-    imageAlt: "Flood relief case study from Assam",
+    image: "/images/flood-relief-assam-ration-kits.webp",
+    imageAlt: "Food ration supplies prepared for flood relief in Assam",
     imageLabel: "Rapid response · Community first",
     primaryAction: { label: "Partner with us", href: "/contact" },
     secondaryAction: { label: "All impact stories", href: "/impact" },
@@ -1278,7 +792,7 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Field note · Ganjam, Odisha",
     description:
       "Supporting cyclone-affected families in Surada through coordinated procurement, logistics, and community distribution.",
-    image: "/images/flood-relief-distribution.jpeg",
+    image: "/images/flood-relief-distribution.webp",
     imageAlt: "Relief supplies prepared during a community response",
     imageLabel: "Surada · Ganjam · Odisha",
     primaryAction: { label: "Plan a response", href: "/contact" },
@@ -1327,7 +841,7 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "News · August 2026",
     description:
       "Supporting Feeding India and Aahwahan Foundation with essential grocery kits and humanitarian supplies across disaster-affected regions.",
-    image: "/images/flood-relief-assam.png",
+    image: "/images/flood-relief-assam.webp",
     imageAlt: "Disaster relief supply chain and community support",
     imageLabel: "Assam · Gujarat · Odisha",
     primaryAction: { label: "Discuss bulk relief supplies", href: "/contact" },
@@ -1376,7 +890,7 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "Category · Disaster response",
     description:
       "Updates on relief supplies, logistics, and coordinated community support during emergencies.",
-    image: "/images/flood-relief-distribution.jpeg",
+    image: "/images/flood-relief-distribution.webp",
     imageAlt: "Relief supplies prepared for a community response",
     imageLabel: "Rapid response · Reliable delivery",
     primaryAction: { label: "Explore disaster relief", href: "/services#disaster-relief" },
@@ -1391,7 +905,7 @@ export const sitePages: Record<string, SitePage> = {
             title: "From disaster relief to CSR execution",
             description:
               "Supporting cyclone-affected families in Surada, Ganjam, Odisha.",
-            image: "/images/flood-relief-distribution.jpeg",
+            image: "/images/flood-relief-distribution.webp",
             alt: "Relief supplies prepared for a response program",
             label: "Ganjam · October 2026",
             href: "/disaster-relief-csr-execution-in-ganjam",
@@ -1400,7 +914,7 @@ export const sitePages: Record<string, SitePage> = {
             title: "Strengthening the relief supply chain",
             description:
               "Supporting partner-led relief operations across Assam, Gujarat, and Odisha.",
-            image: "/images/flood-relief-assam.png",
+            image: "/images/flood-relief-assam.webp",
             alt: "Disaster relief case study and supply chain support",
             label: "August 2026",
             href: "/annapurna-enterprises-strengthens-disaster-relief-supply-chain",
@@ -1416,7 +930,7 @@ export const sitePages: Record<string, SitePage> = {
     eyebrow: "News & updates",
     description:
       "Stories about dependable sourcing, partner-led relief, and getting essential supplies to communities.",
-    image: "/images/flood-relief-assam.png",
+    image: "/images/flood-relief-assam.webp",
     imageAlt: "Annapurna Enterprises relief supply-chain case study",
     imageLabel: "Feeding India · Aahwahan Foundation",
     primaryAction: {
@@ -1434,7 +948,7 @@ export const sitePages: Record<string, SitePage> = {
             title: "Strengthening the relief supply chain",
             description:
               "Supporting Feeding India and Aahwahan Foundation with essential grocery kits and humanitarian supplies across Assam, Gujarat, and Odisha.",
-            image: "/images/flood-relief-assam.png",
+            image: "/images/flood-relief-assam.webp",
             alt: "Relief response and supply-chain case study",
             label: "August 2026",
             href: "/annapurna-enterprises-strengthens-disaster-relief-supply-chain",

@@ -6,6 +6,7 @@ const prioritySlugs = new Set([
   "services",
   "products",
   "csr-collaboration",
+  "impact",
   "partners",
   "contact",
 ]);

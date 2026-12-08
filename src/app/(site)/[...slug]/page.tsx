@@ -12,9 +12,21 @@ type RouteProps = {
   params: Promise<{ slug: string[] }>;
 };
 
-function redirectLegacyQuoteRoute(slug: string[]) {
-  if (slug.join("/") === "request-quote") {
-    permanentRedirect("/contact");
+const legacyRouteRedirects: Record<string, string> = {
+  "request-quote": "/contact",
+  product: "/products",
+  "product/education-kits": "/products#education-kits",
+  "disaster-relief-supplies": "/services#disaster-relief",
+  "ngo-procurement": "/services#ngo-procurement",
+  "logistics-distribution": "/services#logistics-distribution",
+  solutions: "/services",
+};
+
+function redirectLegacyRoutes(slug: string[]) {
+  const destination = legacyRouteRedirects[slug.join("/")];
+
+  if (destination) {
+    permanentRedirect(destination);
   }
 }
 
@@ -28,7 +40,7 @@ export async function generateMetadata({
   params,
 }: RouteProps): Promise<Metadata> {
   const { slug } = await params;
-  redirectLegacyQuoteRoute(slug);
+  redirectLegacyRoutes(slug);
   const page = getSitePage(slug);
 
   if (!page) {
@@ -74,7 +86,7 @@ export async function generateMetadata({
 
 async function ResolvedContentPage({ params }: RouteProps) {
   const { slug } = await params;
-  redirectLegacyQuoteRoute(slug);
+  redirectLegacyRoutes(slug);
   const page = getSitePage(slug);
 
   if (!page) {

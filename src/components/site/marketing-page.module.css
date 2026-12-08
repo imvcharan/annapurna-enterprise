@@ -412,6 +412,54 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.cardGrid[data-card-layout="image-overlay"] .card {
+  position: relative;
+  min-height: 17.5rem;
+  background: #173c2a;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardImage {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardImage::after {
+  background: linear-gradient(
+    180deg,
+    rgb(7 32 19 / 8%) 24%,
+    rgb(7 32 19 / 88%) 100%
+  );
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardImage .cardLabel {
+  top: 1rem;
+  bottom: auto;
+  left: 1rem;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardBody {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 4.5rem 1.25rem 1.35rem;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardBody h3 {
+  color: #fff;
+  font-size: 1.25rem;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardBody h3 a:hover {
+  color: #d3efaa;
+}
+
+.cardGrid[data-card-layout="image-overlay"] .cardBody > p {
+  color: rgb(255 255 255 / 88%);
+}
+
 .card {
   display: flex;
   min-width: 0;
@@ -1199,6 +1247,14 @@
 
   .cardImage {
     aspect-ratio: 1.65;
+  }
+
+  .cardGrid[data-card-layout="image-overlay"] .card {
+    min-height: 16rem;
+  }
+
+  .cardGrid[data-card-layout="image-overlay"] .cardImage {
+    aspect-ratio: auto;
   }
 
   .statsSection {
