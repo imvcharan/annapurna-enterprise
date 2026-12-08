@@ -214,6 +214,15 @@ function Card({ card }: { card: PageCard }) {
             {card.linkLabel ?? "Explore"} <ArrowIcon />
           </Link>
         )}
+        {card.quoteHref && (
+          <Link
+            aria-label={`Request a quote for ${card.title}`}
+            className={styles.cardLink}
+            href={card.quoteHref}
+          >
+            Request a quote <ArrowIcon />
+          </Link>
+        )}
       </div>
     </article>
   );

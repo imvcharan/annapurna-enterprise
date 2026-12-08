@@ -8,6 +8,7 @@ export type PageCard = {
   id?: string;
   href?: string;
   linkLabel?: string;
+  quoteHref?: string;
   bullets?: string[];
 };
 
@@ -169,6 +170,7 @@ export const productCards: (PageCard & {
     alt: "School backpack, stationery, and supplies arranged for a student",
     label: "Learn & grow",
     id: "education-kits",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Food & ration supplies",
@@ -178,6 +180,7 @@ export const productCards: (PageCard & {
     alt: "Food staples arranged for a community ration programme",
     label: "Food security",
     id: "food-ration-supplies",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Livelihood kits",
@@ -187,6 +190,7 @@ export const productCards: (PageCard & {
     alt: "Livelihood supplies prepared for a community programme",
     label: "Skills & livelihoods",
     id: "livelihood-kits",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Medical supplies",
@@ -195,6 +199,7 @@ export const productCards: (PageCard & {
     alt: "Medical supplies and healthcare essentials ready for distribution",
     label: "Health & care",
     id: "medical-supplies",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Disaster relief kits",
@@ -203,6 +208,7 @@ export const productCards: (PageCard & {
     alt: "Disaster relief grocery kits ready for distribution in Bounsi, Bihar",
     label: "Ready for response",
     id: "disaster-relief-kits",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Solar products",
@@ -211,6 +217,7 @@ export const productCards: (PageCard & {
     alt: "Solar products for community lighting and sustainable energy",
     label: "Sustainable energy",
     id: "solar-products",
+    quoteHref: "/contact#contact-form",
   },
   {
     title: "Shelter kits",
@@ -219,6 +226,7 @@ export const productCards: (PageCard & {
     alt: "Annapurna Enterprises shelter kit with tarpaulin, rope, and tools",
     label: "Safe shelter",
     id: "shelter-kits",
+    quoteHref: "/contact#contact-form",
   },
 ];
 

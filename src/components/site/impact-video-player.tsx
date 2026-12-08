@@ -15,7 +15,9 @@ export default function ImpactVideoPlayer({
   poster,
 }: ImpactVideoPlayerProps) {
   const previewRef = useRef<HTMLVideoElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
+  const previewButtonRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDialogElement>(null);
+  const shouldRestoreFocusRef = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -38,18 +40,26 @@ export default function ImpactVideoPlayer({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      if (shouldRestoreFocusRef.current) {
+        previewButtonRef.current?.focus();
+        shouldRestoreFocusRef.current = false;
+      }
 
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsOpen(false);
+      return;
     }
 
-    document.addEventListener("keydown", closeOnEscape);
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const previousOverflow = document.body.style.overflow;
+    modal.showModal();
+    shouldRestoreFocusRef.current = true;
     document.body.style.overflow = "hidden";
 
     return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.body.style.overflow = "";
+      if (modal.open) modal.close();
+      document.body.style.overflow = previousOverflow;
     };
   }, [isOpen]);
 
@@ -65,9 +75,10 @@ export default function ImpactVideoPlayer({
   return (
     <>
       <button
+        ref={previewButtonRef}
         className={styles.previewButton}
         type="button"
-        aria-label={`Play ${title}`}
+        aria-label={`Play ${title} with sound`}
         onClick={openVideo}
       >
         <video
@@ -87,23 +98,29 @@ export default function ImpactVideoPlayer({
             <path d="m9 7 8 5-8 5V7Z" fill="currentColor" />
           </svg>
         </span>
+        <span className={styles.previewHint} aria-hidden="true">
+          Muted preview - click to play with sound
+        </span>
       </button>
 
       {isOpen && (
-        <div
+        <dialog
           className={styles.modal}
-          role="dialog"
-          aria-modal="true"
           aria-label={title}
           ref={modalRef}
-          onMouseDown={(event) => {
-            if (event.target === modalRef.current) closeVideo();
+          onCancel={(event) => {
+            event.preventDefault();
+            closeVideo();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeVideo();
           }}
         >
           <div className={styles.modalContent}>
             <button
               className={styles.closeButton}
               type="button"
+              autoFocus
               aria-label="Close video"
               onClick={closeVideo}
             >
@@ -117,9 +134,10 @@ export default function ImpactVideoPlayer({
               controls
               autoPlay
               playsInline
+              aria-label={title}
             />
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
