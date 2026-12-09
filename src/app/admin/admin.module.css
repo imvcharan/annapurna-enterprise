@@ -121,6 +121,16 @@
   outline-offset: 2px;
 }
 
+.navLinkActive {
+  border-color: #365b44;
+  color: #fff;
+  background: #294536;
+}
+
+.navLinkActive > span:first-child {
+  color: #b7e5cd;
+}
+
 .navCount {
   min-width: 20px;
   margin-left: auto;
@@ -200,6 +210,11 @@
 .topbarContext strong {
   color: #313e36;
   font-weight: 620;
+}
+
+.topbarContext > span:last-child {
+  color: #313e36;
+  font-weight: 600;
 }
 
 .topbarActions {
@@ -746,6 +761,7 @@
 .form select,
 .form textarea,
 .inviteForm input,
+.inviteForm select,
 .memberRoleForm select,
 .statusForm select,
 .searchField input,

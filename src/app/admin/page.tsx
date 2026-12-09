@@ -32,6 +32,22 @@ type StatusCounts = {
   RESOLVED: number;
 };
 
+const adminViewLabels = {
+  overview: "Overview",
+  inquiries: "Inquiries",
+  "site-content": "Site content",
+  media: "Media library",
+  activity: "Activity",
+  team: "Team access",
+  security: "Security",
+} as const;
+
+type AdminView = keyof typeof adminViewLabels;
+
+function isAdminView(value: string): value is AdminView {
+  return Object.prototype.hasOwnProperty.call(adminViewLabels, value);
+}
+
 function MetricCard({
   label,
   value,
@@ -84,11 +100,25 @@ function formatDay(date: Date) {
   });
 }
 
-async function AdminDashboard() {
+async function AdminDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
   const admin = await requireAdmin();
   const canManageInquiries = admin.role !== "EDITOR";
   const canManageTeam = admin.role !== "EDITOR";
   const isSuperadmin = admin.role === "SUPERADMIN";
+  const { view: viewParam } = await searchParams;
+  const requestedView = Array.isArray(viewParam) ? "" : viewParam ?? "overview";
+  const activeView =
+    isAdminView(requestedView) &&
+    (requestedView !== "inquiries" || canManageInquiries) &&
+    (requestedView !== "team" || canManageTeam)
+      ? requestedView
+      : "overview";
+  const navClass = (view: AdminView) =>
+    `${styles.navLink}${activeView === view ? ` ${styles.navLinkActive}` : ""}`;
   await io();
   const now = new Date();
   const trendStart = new Date(
@@ -278,35 +308,63 @@ async function AdminDashboard() {
 
           <nav aria-label="Admin navigation" className={styles.sideNav}>
             <p className={styles.navCaption}>Workspace</p>
-            <a className={styles.navLink} href="#overview">
+            <Link
+              aria-current={activeView === "overview" ? "page" : undefined}
+              className={navClass("overview")}
+              href="/admin"
+            >
               <span aria-hidden="true">▦</span> Overview
-            </a>
+            </Link>
             {canManageInquiries && (
-              <a className={styles.navLink} href="#inquiries">
+              <Link
+                aria-current={activeView === "inquiries" ? "page" : undefined}
+                className={navClass("inquiries")}
+                href="/admin?view=inquiries"
+              >
                 <span aria-hidden="true">✉</span> Inquiries
                 {counts.NEW > 0 && (
                   <span className={styles.navCount}>{counts.NEW}</span>
                 )}
-              </a>
+              </Link>
             )}
-            <a className={styles.navLink} href="#site-content">
+            <Link
+              aria-current={activeView === "site-content" ? "page" : undefined}
+              className={navClass("site-content")}
+              href="/admin?view=site-content"
+            >
               <span aria-hidden="true">▤</span> Site content
-            </a>
-            <a className={styles.navLink} href="#media">
+            </Link>
+            <Link
+              aria-current={activeView === "media" ? "page" : undefined}
+              className={navClass("media")}
+              href="/admin?view=media"
+            >
               <span aria-hidden="true">▧</span> Media library
-            </a>
-            <a className={styles.navLink} href="#activity">
+            </Link>
+            <Link
+              aria-current={activeView === "activity" ? "page" : undefined}
+              className={navClass("activity")}
+              href="/admin?view=activity"
+            >
               <span aria-hidden="true">◷</span> Activity
-            </a>
+            </Link>
             {canManageTeam && (
-              <a className={styles.navLink} href="#team">
+              <Link
+                aria-current={activeView === "team" ? "page" : undefined}
+                className={navClass("team")}
+                href="/admin?view=team"
+              >
                 <span aria-hidden="true">♙</span> Team access
-              </a>
+              </Link>
             )}
             <p className={styles.navCaption}>Account</p>
-            <a className={styles.navLink} href="#security">
+            <Link
+              aria-current={activeView === "security" ? "page" : undefined}
+              className={navClass("security")}
+              href="/admin?view=security"
+            >
               <span aria-hidden="true">⚙</span> Security
-            </a>
+            </Link>
           </nav>
 
           <div className={styles.sidebarBottom}>
@@ -322,6 +380,8 @@ async function AdminDashboard() {
           <header className={styles.topbar}>
             <div className={styles.topbarContext}>
               <strong>Admin console</strong>
+              <span aria-hidden="true">/</span>
+              <span>{adminViewLabels[activeView]}</span>
             </div>
             <div className={styles.topbarActions}>
               <span className={styles.liveIndicator}>
@@ -343,146 +403,174 @@ async function AdminDashboard() {
           </header>
 
           <div className={styles.dashboardContent}>
-            <section className={styles.pageIntro} id="overview">
-              <div>
-                <p className={styles.pageKicker}>{weekday} · WEBSITE OPERATIONS</p>
-                <h1>Good to see you, {admin.email.split("@")[0]}.</h1>
-                <p>
-                  Your content, conversations, and site operations — all in one
-                  place.
-                </p>
-              </div>
-              <span className={styles.rolePill}>{admin.role}</span>
-            </section>
-
-            {canManageInquiries && (
-              <AdminNotifications initialSince={now.toISOString()} />
+            {activeView === "overview" && (
+              <section className={styles.pageIntro}>
+                <div>
+                  <p className={styles.pageKicker}>
+                    {weekday} · WEBSITE OPERATIONS
+                  </p>
+                  <h1>Good to see you, {admin.email.split("@")[0]}.</h1>
+                  <p>
+                    Your content, conversations, and site operations — all in
+                    one place.
+                  </p>
+                </div>
+                <span className={styles.rolePill}>{admin.role}</span>
+              </section>
             )}
 
-            <section className={styles.metricGrid} aria-label="Dashboard metrics">
-              {canManageInquiries ? (
-                <>
-                  <MetricCard
-                    detail="All-time website submissions"
-                    label="Total inquiries"
-                    tone="mint"
-                    value={String(totalInquiries)}
-                  />
-                  <MetricCard
-                    detail="All submissions created this month"
-                    label="Received this month"
-                    tone="blue"
-                    value={String(submittedThisMonth)}
-                  />
-                  <MetricCard
-                    detail="Awaiting follow-up"
-                    label="In progress"
-                    tone="amber"
-                    value={String(counts.IN_PROGRESS)}
-                  />
-                  <MetricCard
-                    detail={`${counts.RESOLVED} resolved of ${totalInquiries} total`}
-                    label="Resolution rate"
-                    tone="violet"
-                    value={resolvedRate}
-                  />
-                </>
-              ) : (
-                <>
-                  <MetricCard
-                    detail="Built-in routes available to edit"
-                    label="CMS pages"
-                    tone="mint"
-                    value={String(editors.length)}
-                  />
-                  <MetricCard
-                    detail="Tracked uploads"
-                    label="Media assets"
-                    tone="blue"
-                    value={String(totalMediaAssets)}
-                  />
-                  <MetricCard
-                    detail="Most recent tracked changes"
-                    label="Activity entries"
-                    tone="amber"
-                    value={String(activityRows.length)}
-                  />
-                </>
+            {canManageInquiries &&
+              (activeView === "overview" || activeView === "inquiries") && (
+                <AdminNotifications initialSince={now.toISOString()} />
               )}
-            </section>
 
-            <section className={styles.overviewGrid}>
-              <article className={`${styles.panel} ${styles.chartPanel}`}>
-                <div className={styles.panelHeading}>
-                  <div>
-                    <p className={styles.panelEyebrow}>PERFORMANCE</p>
-                    <h2>Inquiry activity</h2>
-                  </div>
-                  <span className={styles.periodLabel}>Last 14 days</span>
-                </div>
-                {canManageInquiries ? (
-                  <DashboardChart points={trend} />
-                ) : (
-                  <p className={styles.restrictedNote}>
-                    Inquiry analytics are limited to Admin and Superadmin roles.
-                  </p>
-                )}
-              </article>
-
-              <article className={`${styles.panel} ${styles.queuePanel}`}>
-                <div className={styles.panelHeading}>
-                  <div>
-                    <p className={styles.panelEyebrow}>WORK QUEUE</p>
-                    <h2>Inquiry status</h2>
-                  </div>
-                  {canManageInquiries && (
-                    <a className={styles.inlineLink} href="#inquiries">
-                      Manage <span aria-hidden="true">→</span>
-                    </a>
+            {activeView === "overview" && (
+              <>
+                <section
+                  aria-label="Dashboard metrics"
+                  className={styles.metricGrid}
+                >
+                  {canManageInquiries ? (
+                    <>
+                      <MetricCard
+                        detail="All-time website submissions"
+                        label="Total inquiries"
+                        tone="mint"
+                        value={String(totalInquiries)}
+                      />
+                      <MetricCard
+                        detail="All submissions created this month"
+                        label="Received this month"
+                        tone="blue"
+                        value={String(submittedThisMonth)}
+                      />
+                      <MetricCard
+                        detail="Awaiting follow-up"
+                        label="In progress"
+                        tone="amber"
+                        value={String(counts.IN_PROGRESS)}
+                      />
+                      <MetricCard
+                        detail={`${counts.RESOLVED} resolved of ${totalInquiries} total`}
+                        label="Resolution rate"
+                        tone="violet"
+                        value={resolvedRate}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <MetricCard
+                        detail="Built-in routes available to edit"
+                        label="CMS pages"
+                        tone="mint"
+                        value={String(editors.length)}
+                      />
+                      <MetricCard
+                        detail="Tracked uploads"
+                        label="Media assets"
+                        tone="blue"
+                        value={String(totalMediaAssets)}
+                      />
+                      <MetricCard
+                        detail="Most recent tracked changes"
+                        label="Activity entries"
+                        tone="amber"
+                        value={String(activityRows.length)}
+                      />
+                    </>
                   )}
-                </div>
-                {canManageInquiries ? (
-                  <div className={styles.queueList}>
-                    <div>
-                      <span className={styles.queueDot} data-status="new" />
-                      <span>New</span>
-                      <strong>{counts.NEW}</strong>
-                    </div>
-                    <div>
-                      <span className={styles.queueDot} data-status="progress" />
-                      <span>In progress</span>
-                      <strong>{counts.IN_PROGRESS}</strong>
-                    </div>
-                    <div>
-                      <span className={styles.queueDot} data-status="resolved" />
-                      <span>Resolved</span>
-                      <strong>{counts.RESOLVED}</strong>
-                    </div>
-                  </div>
-                ) : (
-                  <p className={styles.restrictedNote}>
-                    Your Editor role has access to content management only.
-                  </p>
-                )}
-                <div className={styles.queueFootnote}>
-                  <span aria-hidden="true">i</span>
-                  Metrics use submitted inquiries, not estimated traffic.
-                </div>
-              </article>
-            </section>
+                </section>
 
-            {canManageInquiries && (
+                <section className={styles.overviewGrid}>
+                  <article className={`${styles.panel} ${styles.chartPanel}`}>
+                    <div className={styles.panelHeading}>
+                      <div>
+                        <p className={styles.panelEyebrow}>PERFORMANCE</p>
+                        <h2>Inquiry activity</h2>
+                      </div>
+                      <span className={styles.periodLabel}>Last 14 days</span>
+                    </div>
+                    {canManageInquiries ? (
+                      <DashboardChart points={trend} />
+                    ) : (
+                      <p className={styles.restrictedNote}>
+                        Inquiry analytics are limited to Admin and Superadmin
+                        roles.
+                      </p>
+                    )}
+                  </article>
+
+                  <article className={`${styles.panel} ${styles.queuePanel}`}>
+                    <div className={styles.panelHeading}>
+                      <div>
+                        <p className={styles.panelEyebrow}>WORK QUEUE</p>
+                        <h2>Inquiry status</h2>
+                      </div>
+                      {canManageInquiries && (
+                        <Link
+                          className={styles.inlineLink}
+                          href="/admin?view=inquiries"
+                        >
+                          Manage <span aria-hidden="true">→</span>
+                        </Link>
+                      )}
+                    </div>
+                    {canManageInquiries ? (
+                      <div className={styles.queueList}>
+                        <div>
+                          <span className={styles.queueDot} data-status="new" />
+                          <span>New</span>
+                          <strong>{counts.NEW}</strong>
+                        </div>
+                        <div>
+                          <span
+                            className={styles.queueDot}
+                            data-status="progress"
+                          />
+                          <span>In progress</span>
+                          <strong>{counts.IN_PROGRESS}</strong>
+                        </div>
+                        <div>
+                          <span
+                            className={styles.queueDot}
+                            data-status="resolved"
+                          />
+                          <span>Resolved</span>
+                          <strong>{counts.RESOLVED}</strong>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className={styles.restrictedNote}>
+                        Your Editor role has access to content management only.
+                      </p>
+                    )}
+                    <div className={styles.queueFootnote}>
+                      <span aria-hidden="true">i</span>
+                      Metrics use submitted inquiries, not estimated traffic.
+                    </div>
+                  </article>
+                </section>
+              </>
+            )}
+
+            {activeView === "inquiries" && canManageInquiries && (
               <section className={styles.panel} id="inquiries">
                 <div className={styles.panelHeading}>
                   <div>
                     <p className={styles.panelEyebrow}>CUSTOMER MESSAGES</p>
-                    <h2>Inquiries <span className={styles.headingCount}>{totalInquiries}</span></h2>
+                    <h2>
+                      Inquiries{" "}
+                      <span className={styles.headingCount}>{totalInquiries}</span>
+                    </h2>
                     <p className={styles.panelDescription}>
                       Review requests, contact the sender, and update follow-up
                       status.
                     </p>
                   </div>
-                  <a className={styles.inlineLink} href="mailto:annapurnaenterprises1965@gmail.com">
+                  <a
+                    className={styles.inlineLink}
+                    href="mailto:annapurnaenterprises1965@gmail.com"
+                  >
                     Open team inbox <span aria-hidden="true">↗</span>
                   </a>
                 </div>
@@ -490,39 +578,43 @@ async function AdminDashboard() {
               </section>
             )}
 
-            <section className={styles.panel} id="site-content">
-              <div className={styles.panelHeading}>
-                <div>
-                  <p className={styles.panelEyebrow}>CONTENT STUDIO</p>
-                  <h2>Manage your website</h2>
-                  <p className={styles.panelDescription}>
-                    Edit page copy, section order, cards, links, images, and SEO.
-                    Saving publishes immediately.
-                  </p>
+            {activeView === "site-content" && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>CONTENT STUDIO</p>
+                    <h2>Manage your website</h2>
+                    <p className={styles.panelDescription}>
+                      Edit page copy, section order, cards, links, images, and
+                      SEO. Saving publishes immediately.
+                    </p>
+                  </div>
+                  <span className={styles.publishedCount}>
+                    {editors.length} pages
+                  </span>
                 </div>
-                <span className={styles.publishedCount}>
-                  {editors.length} pages
-                </span>
-              </div>
-              <JsonDocumentEditor pages={editors} />
-            </section>
+                <JsonDocumentEditor pages={editors} />
+              </section>
+            )}
 
-            <section className={styles.panel} id="media">
-              <div className={styles.panelHeading}>
-                <div>
-                  <p className={styles.panelEyebrow}>ASSET MANAGEMENT</p>
-                  <h2>Media library</h2>
-                  <p className={styles.panelDescription}>
-                    Upload images, then copy their public path into a page image
-                    field.
-                  </p>
+            {activeView === "media" && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>ASSET MANAGEMENT</p>
+                    <h2>Media library</h2>
+                    <p className={styles.panelDescription}>
+                      Upload images, then copy their public path into a page
+                      image field.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <MediaLibrary initialAssets={media} />
-            </section>
+                <MediaLibrary initialAssets={media} />
+              </section>
+            )}
 
-            {canManageTeam && (
-              <section className={styles.panel} id="team">
+            {activeView === "team" && canManageTeam && (
+              <section className={styles.panel}>
                 <div className={styles.panelHeading}>
                   <div>
                     <p className={styles.panelEyebrow}>ACCESS CONTROL</p>
@@ -541,8 +633,8 @@ async function AdminDashboard() {
               </section>
             )}
 
-            <section className={styles.overviewGrid} id="activity">
-              <article className={`${styles.panel} ${styles.activityPanel}`}>
+            {activeView === "activity" && (
+              <section className={`${styles.panel} ${styles.activityPanel}`}>
                 <div className={styles.panelHeading}>
                   <div>
                     <p className={styles.panelEyebrow}>AUDIT TRAIL</p>
@@ -578,27 +670,11 @@ async function AdminDashboard() {
                     ))}
                   </ul>
                 )}
-              </article>
+              </section>
+            )}
 
-              {isSuperadmin && (
-                <article className={`${styles.panel} ${styles.securityPanel}`} id="security">
-                  <div className={styles.panelHeading}>
-                    <div>
-                      <p className={styles.panelEyebrow}>ACCOUNT SECURITY</p>
-                      <h2>Change your password</h2>
-                    </div>
-                  </div>
-                  <p className={styles.panelDescription}>
-                    Use a unique password. All active sessions are revoked when
-                    you change it.
-                  </p>
-                  <OwnPasswordForm />
-                </article>
-              )}
-            </section>
-
-            {!isSuperadmin && (
-              <section className={styles.panel} id="security">
+            {activeView === "security" && (
+              <section className={styles.panel}>
                 <div className={styles.panelHeading}>
                   <div>
                     <p className={styles.panelEyebrow}>ACCOUNT SECURITY</p>
@@ -633,10 +709,14 @@ function DashboardFallback() {
   );
 }
 
-export default function AdminPage() {
+export default function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
   return (
     <Suspense fallback={<DashboardFallback />}>
-      <AdminDashboard />
+      <AdminDashboard searchParams={searchParams} />
     </Suspense>
   );
 }
