@@ -1,3 +1,10 @@
+.adminPage,
+.loginPage,
+.adminLoading {
+  --admin-font-caption: 0.75rem;
+  --admin-font-body: 0.875rem;
+}
+
 .adminPage {
   --ink: #17211d;
   --muted: #748078;
@@ -8,7 +15,7 @@
   min-height: 100vh;
   background: var(--canvas);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--admin-font-body);
 }
 
 .shell {
@@ -59,7 +66,7 @@
   display: block;
   margin-top: 3px;
   color: #90a79a;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 650;
   letter-spacing: 0.13em;
 }
@@ -85,7 +92,7 @@
   border-radius: 9px;
   color: #e3f5e9;
   background: #325743;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 750;
 }
 
@@ -95,14 +102,14 @@
 }
 
 .workspaceSwitcher strong {
-  font-size: 12px;
+  font-size: var(--admin-font-body);
   font-weight: 620;
 }
 
 .workspaceSwitcher small {
   margin-top: 3px;
   color: #95a99d;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .chevron {
@@ -120,7 +127,7 @@
   margin: 0;
   padding: 13px 10px 7px;
   color: #81968a;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 750;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -135,7 +142,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   color: #c1d0c7;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
   font-weight: 540;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease;
@@ -162,7 +169,7 @@
   border-radius: 20px;
   color: #133425;
   background: #a9e3c2;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 750;
   text-align: center;
 }
@@ -178,7 +185,7 @@
 .sidebarBottom small {
   overflow: hidden;
   color: #96a99d;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -188,7 +195,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .connectionStatus > span,
@@ -228,7 +235,7 @@
 
 .topbarContext {
   color: #a0aaa4;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
 }
 
 .topbarContext strong {
@@ -268,7 +275,7 @@
   color: #42534a;
   background: #fff;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 620;
   text-decoration: none;
   cursor: pointer;
@@ -289,7 +296,7 @@
   border-radius: 50%;
   color: #256243;
   background: #e5f5eb;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
   font-weight: 750;
 }
 
@@ -311,7 +318,7 @@
 .panelEyebrow {
   margin: 0 0 8px;
   color: #7e8d83;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 750;
   letter-spacing: 0.14em;
 }
@@ -328,7 +335,7 @@
 .pageIntro > div > p:last-child {
   margin: 9px 0 0;
   color: #77827a;
-  font-size: 13px;
+  font-size: var(--admin-font-body);
 }
 
 .rolePill,
@@ -341,7 +348,7 @@
   border-radius: 20px;
   color: #38644d;
   background: #f0f7f2;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -368,7 +375,7 @@
   justify-content: space-between;
   gap: 10px;
   color: #65746a;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 580;
 }
 
@@ -380,7 +387,7 @@
   border-radius: 8px;
   color: #21744d;
   background: #e8f5ed;
-  font-size: 13px;
+  font-size: var(--admin-font-body);
   font-weight: 750;
 }
 
@@ -412,7 +419,7 @@
 .metricCard > p {
   margin: 8px 0 0;
   color: #89938c;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .overviewGrid {
@@ -456,14 +463,14 @@
 
 .panelEyebrow {
   margin-bottom: 6px;
-  font-size: 8px;
+  font-size: var(--admin-font-caption);
 }
 
 .panelDescription {
   max-width: 650px;
   margin: 7px 0 0;
   color: #77827a;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   line-height: 1.55;
 }
 
@@ -472,7 +479,7 @@
   border-color: #e8ede9;
   color: #718078;
   background: #fafcfb;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 550;
 }
 
@@ -481,7 +488,7 @@
   align-items: center;
   gap: 6px;
   color: #287a54;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 660;
   text-decoration: none;
   white-space: nowrap;
@@ -503,7 +510,7 @@
   border-radius: 12px;
   color: #46745a;
   background: #edf6ef;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   vertical-align: 2px;
 }
 
@@ -532,12 +539,12 @@
 .chartLabel {
   fill: #87938b;
   font-family: inherit;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .chartLabel {
   fill: #6f7d73;
-  font-size: 8px;
+  font-size: var(--admin-font-caption);
 }
 
 .chartBar {
@@ -553,7 +560,7 @@
 .chartCaption {
   margin-top: 7px;
   color: #87938b;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .queueList {
@@ -570,12 +577,12 @@
   min-height: 37px;
   border-bottom: 1px solid #f0f3f0;
   color: #66746b;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .queueList strong {
   color: #24352a;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
 }
 
 .queueDot {
@@ -601,7 +608,7 @@
   border-radius: 7px;
   color: #77827a;
   background: #f7f9f7;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   line-height: 1.5;
 }
 
@@ -614,7 +621,7 @@
   border: 1px solid #c7d7cc;
   border-radius: 50%;
   color: #557a62;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .restrictedNote {
@@ -623,7 +630,7 @@
   place-items: center;
   margin: 0;
   color: #77827a;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   text-align: center;
 }
 
@@ -646,7 +653,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
   font-weight: 700;
 }
 
@@ -661,7 +668,7 @@
 .notificationError {
   margin: 0;
   color: #a14939;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .activityList {
@@ -693,7 +700,7 @@
   border-radius: 50%;
   color: #43835a;
   background: #edf6ef;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .activityList li > span:nth-child(2) {
@@ -710,26 +717,26 @@
 
 .activityList strong {
   color: #35443a;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 620;
 }
 
 .activityList small {
   margin-top: 4px;
   color: #8a958d;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .activityList time {
   color: #8a958d;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   white-space: nowrap;
 }
 
 .emptyState {
   margin: 12px 0;
   color: #7c8980;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .dashboardFooter {
@@ -738,7 +745,7 @@
   gap: 15px;
   padding: 5px 2px 0;
   color: #8a958d;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .adminLoading {
@@ -749,7 +756,7 @@
   gap: 13px;
   color: #607066;
   background: #f5f7f5;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
 }
 
 .adminLoading p {
@@ -776,7 +783,7 @@
   display: grid;
   gap: 6px;
   color: #44534a;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 620;
 }
 
@@ -798,7 +805,7 @@
   color: #29372e;
   background: #fff;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
 }
 
 .form textarea,
@@ -821,7 +828,7 @@
   color: #fff;
   background: #287b52;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 650;
   cursor: pointer;
 }
@@ -853,19 +860,19 @@
 .error,
 .inlineError {
   color: #aa453d;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .success,
 .inlineSuccess {
   color: #287349;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .fieldHint {
   margin: 0;
   color: #7d8981;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   line-height: 1.5;
 }
 
@@ -891,7 +898,7 @@
 .loginEyebrow {
   margin: 0 0 9px;
   color: #287b52;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 750;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -907,13 +914,13 @@
 
 .loginPanel > p:not(.loginEyebrow) {
   color: #748078;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
   line-height: 1.6;
 }
 
 .loginPanel a {
   color: #26734d;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .srOnly {
@@ -942,7 +949,7 @@
 
 .searchField input {
   min-height: 34px;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .tableWrap {
@@ -963,7 +970,7 @@
   border-bottom: 1px solid #e9eee9;
   color: #77847a;
   background: #f8faf8;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -974,7 +981,7 @@
   padding: 11px;
   border-bottom: 1px solid #f0f3f0;
   color: #4a584f;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   vertical-align: middle;
 }
 
@@ -1000,7 +1007,7 @@
   min-width: 112px;
   min-height: 31px;
   padding: 5px 7px;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .statusForm button,
@@ -1013,7 +1020,7 @@
   color: #34704c;
   background: #f4faf5;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 650;
   cursor: pointer;
 }
@@ -1033,7 +1040,7 @@
   border-radius: 20px;
   color: #53665a;
   background: #f0f4f1;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1087,7 +1094,7 @@
 .invitePanel p {
   margin: 7px 0 0;
   color: #78847b;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   line-height: 1.5;
 }
 
@@ -1101,7 +1108,7 @@
 .invitePanel h3 {
   margin: 0 0 12px;
   color: #334138;
-  font-size: 12px;
+  font-size: var(--admin-font-body);
 }
 
 .inviteForm {
@@ -1111,7 +1118,7 @@
 
 .teamTableHeading {
   color: #526057;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 650;
 }
 
@@ -1130,7 +1137,7 @@
   justify-content: space-between;
   gap: 10px;
   color: #78847b;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .cmsToolbar select {
@@ -1142,7 +1149,7 @@
   color: #34443a;
   background: #fff;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
 }
 
 .cmsEditorForm {
@@ -1161,13 +1168,13 @@
   border-radius: 20px;
   color: #33734d;
   background: #edf7f0;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 700;
 }
 
 .previewLink {
   color: #287b52;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .jsonEditor {
@@ -1185,7 +1192,7 @@
 .jsonGroup > summary {
   padding: 11px 12px;
   color: #38483e;
-  font-size: 11px;
+  font-size: var(--admin-font-body);
   font-weight: 650;
   cursor: pointer;
 }
@@ -1206,7 +1213,7 @@
 
 .jsonField small {
   color: #8a958d;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 450;
 }
 
@@ -1223,7 +1230,7 @@
 .arrayCount {
   margin-left: 7px;
   color: #89948c;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   font-weight: 500;
 }
 
@@ -1243,7 +1250,7 @@
   justify-content: space-between;
   gap: 7px;
   color: #59665d;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 650;
 }
 
@@ -1257,7 +1264,7 @@
   border-color: #dce8df;
   color: #476b53;
   background: #f6faf7;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .arrayActions button:disabled {
@@ -1271,7 +1278,7 @@
   border-color: #dce8df;
   color: #3c7250;
   background: #f5faf6;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .secondaryButton:hover {
@@ -1286,7 +1293,7 @@
   padding-top: 10px;
   border-top: 1px solid #edf1ed;
   color: #87938b;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .mediaLibrary {
@@ -1316,7 +1323,7 @@
 .uploadControls input {
   max-width: 100%;
   color: #6e7c72;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
 }
 
 .uploadControls button {
@@ -1326,7 +1333,7 @@
   border-radius: 6px;
   color: #fff;
   background: #287b52;
-  font-size: 10px;
+  font-size: var(--admin-font-caption);
   font-weight: 650;
   cursor: pointer;
 }
@@ -1367,14 +1374,14 @@
 .mediaDetails strong {
   overflow: hidden;
   color: #435148;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mediaDetails small {
   color: #8a958d;
-  font-size: 8px;
+  font-size: var(--admin-font-caption);
 }
 
 .textButton {
@@ -1383,7 +1390,7 @@
   border-color: #dce8df;
   color: #36734d;
   background: #f4faf5;
-  font-size: 9px;
+  font-size: var(--admin-font-caption);
 }
 
 .securityPanel .form {
@@ -1436,7 +1443,7 @@
   .navLink {
     min-height: 32px;
     padding: 0 9px;
-    font-size: 10px;
+    font-size: var(--admin-font-caption);
   }
 
   .navLink > span:first-child {
@@ -1468,14 +1475,14 @@
   }
 
   .liveIndicator {
-    font-size: 9px;
+    font-size: var(--admin-font-caption);
   }
 
   .viewSiteButton,
   .signOutButton {
     min-height: 30px;
     padding: 0 8px;
-    font-size: 9px;
+    font-size: var(--admin-font-caption);
   }
 
   .dashboardContent {
@@ -1488,7 +1495,7 @@
 
   .pageIntro > div > p:last-child {
     max-width: 290px;
-    font-size: 11px;
+    font-size: var(--admin-font-body);
     line-height: 1.5;
   }
 
@@ -1506,7 +1513,7 @@
   }
 
   .metricCardTop {
-    font-size: 10px;
+    font-size: var(--admin-font-caption);
   }
 
   .panel {
@@ -1518,7 +1525,7 @@
   }
 
   .panelHeading h2 {
-    font-size: 14px;
+    font-size: var(--admin-font-body);
   }
 
   .inviteForm {
