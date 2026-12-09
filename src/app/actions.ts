@@ -14,6 +14,36 @@ const inquirySchema = z.object({
   message: z.string().trim().min(10).max(5000),
 });
 
+function getEmailErrorDetails(error: unknown): Record<string, string | number> {
+  if (!(error instanceof Error)) {
+    return { name: "UnknownError" };
+  }
+
+  const redact = (value: string) =>
+    [process.env.SMTP_PASSWORD, process.env.SMTP_USER, process.env.CONTACT_FROM_EMAIL]
+      .filter((secret): secret is string => Boolean(secret))
+      .reduce(
+        (message, secret) => message.split(secret).join("[redacted]"),
+        value,
+      );
+  const details: Record<string, string | number> = {
+    name: error.name,
+    message: redact(error.message),
+  };
+
+  if ("code" in error && typeof error.code === "string") {
+    details.code = redact(error.code);
+  }
+  if ("command" in error && typeof error.command === "string") {
+    details.command = redact(error.command);
+  }
+  if ("responseCode" in error && typeof error.responseCode === "number") {
+    details.responseCode = error.responseCode;
+  }
+
+  return details;
+}
+
 export async function submitInquiry(
   _previousState: FormState,
   formData: FormData,
@@ -78,7 +108,7 @@ export async function submitInquiry(
     } catch (error) {
       console.error(
         "Admin inquiry notifications could not be delivered.",
-        error instanceof Error ? error.message : "Unknown error",
+        getEmailErrorDetails(error),
       );
     }
   }
@@ -88,7 +118,7 @@ export async function submitInquiry(
   } catch (error) {
     console.error(
       "Contact inquiry email could not be delivered.",
-      error instanceof Error ? error.message : "Unknown error",
+      getEmailErrorDetails(error),
     );
     return {
       error: inquirySaved
