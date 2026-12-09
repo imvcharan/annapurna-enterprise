@@ -57,7 +57,7 @@ reply-to is set to the email address entered in the form.
    ```
 
 Website inquiries are delivered to
-`annapurnaenterprises1965@gmail.com`; active Admin and Superadmin users also
+`annapurnaenterprises1965@gmail.com`; active Superadmin users also
 receive new-inquiry alerts. The recipient address is fixed in the server-side
 email handler; no recipient environment variable is required. Keep SMTP
 credentials private.
