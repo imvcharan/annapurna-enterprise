@@ -40,6 +40,15 @@ function getEmailErrorDetails(error: unknown): Record<string, string | number> {
   if ("responseCode" in error && typeof error.responseCode === "number") {
     details.responseCode = error.responseCode;
   }
+  if ("response" in error && typeof error.response === "string") {
+    details.response = redact(error.response);
+  }
+  if ("errno" in error && typeof error.errno === "string") {
+    details.errno = redact(error.errno);
+  }
+  if ("syscall" in error && typeof error.syscall === "string") {
+    details.syscall = redact(error.syscall);
+  }
 
   return details;
 }

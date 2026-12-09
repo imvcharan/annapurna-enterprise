@@ -144,10 +144,16 @@ export default function MediaLibrary({
         </p>
       )}
       {assets.length === 0 ? (
-        <p className={styles.emptyState}>
-          No uploaded media yet. Bundled site images remain available in page
-          content.
-        </p>
+        <div className={styles.mediaEmptyState}>
+          <span aria-hidden="true">▧</span>
+          <div>
+            <strong>Your media library is empty</strong>
+            <p>
+              Upload a JPG, PNG, or WebP above. Once uploaded, copy its public
+              path into a page image field.
+            </p>
+          </div>
+        </div>
       ) : (
         <ul className={styles.mediaGrid}>
           {assets.map((asset) => (

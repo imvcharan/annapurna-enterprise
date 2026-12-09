@@ -190,25 +190,30 @@ export async function getCmsSitePage(slug: string[]): Promise<SitePage | undefin
   return getCachedSitePage(pageSlug);
 }
 
-export async function getSitePageForAdmin(slug: string) {
-  const fallback = sitePages[slug];
-  if (!fallback) {
-    return undefined;
-  }
-
-  const document = await prisma.cmsDocument.findUnique({
-    where: { key: `page:${slug}` },
-    select: { content: true, updatedAt: true },
+export async function getSitePagesForAdmin() {
+  const slugs = Object.keys(sitePages);
+  const documents = await prisma.cmsDocument.findMany({
+    where: { key: { in: slugs.map((slug) => `page:${slug}`) } },
+    select: { key: true, content: true, updatedAt: true },
   });
-  const parsed = document
-    ? sitePageSchema.safeParse(document.content)
-    : undefined;
+  const documentsByKey = new Map(
+    documents.map((document) => [document.key, document]),
+  );
 
-  return {
-    content: parsed?.success ? parsed.data : fallback,
-    updatedAt: document && parsed?.success ? document.updatedAt : null,
-    isCustomized: Boolean(parsed?.success),
-  };
+  return Object.entries(sitePages).map(([slug, fallback]) => {
+    const document = documentsByKey.get(`page:${slug}`);
+    const parsed = document
+      ? sitePageSchema.safeParse(document.content)
+      : undefined;
+
+    return {
+      slug,
+      eyebrow: fallback.eyebrow,
+      content: parsed?.success ? parsed.data : fallback,
+      updatedAt: document && parsed?.success ? document.updatedAt : null,
+      isCustomized: Boolean(parsed?.success),
+    };
+  });
 }
 
 export function isExistingSitePage(slug: string) {

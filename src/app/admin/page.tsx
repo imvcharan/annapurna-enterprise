@@ -3,6 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { logoutAdmin } from "./actions";
 import AdminNotifications from "@/components/admin/admin-notifications";
+import AdminSidebar from "@/components/admin/admin-sidebar";
 import AdminTeamPanel, {
   type AdminMember,
 } from "@/components/admin/admin-team-panel";
@@ -21,9 +22,8 @@ import MediaLibrary, {
 import OwnPasswordForm from "@/components/admin/own-password-form";
 import { requireAdmin } from "@/lib/admin-session";
 import { getHomeCmsContentForAdmin } from "@/lib/home-cms";
-import { getSitePageForAdmin } from "@/lib/site-cms";
+import { getSitePagesForAdmin } from "@/lib/site-cms";
 import { prisma } from "@/lib/prisma";
-import { sitePages } from "@/lib/site-pages";
 import styles from "./admin.module.css";
 
 type StatusCounts = {
@@ -117,8 +117,18 @@ async function AdminDashboard({
     (requestedView !== "team" || canManageTeam)
       ? requestedView
       : "overview";
-  const navClass = (view: AdminView) =>
-    `${styles.navLink}${activeView === view ? ` ${styles.navLinkActive}` : ""}`;
+  const isEditor = admin.role === "EDITOR";
+  const shouldLoadInquiryStats =
+    canManageInquiries && activeView === "overview";
+  const shouldLoadInquiryList =
+    canManageInquiries && activeView === "inquiries";
+  const shouldLoadEditors =
+    activeView === "site-content" || (activeView === "overview" && isEditor);
+  const shouldLoadMedia =
+    activeView === "media" || (activeView === "overview" && isEditor);
+  const shouldLoadActivity =
+    activeView === "activity" || (activeView === "overview" && isEditor);
+  const shouldLoadTeam = canManageTeam && activeView === "team";
   await io();
   const now = new Date();
   const trendStart = new Date(
@@ -135,6 +145,7 @@ async function AdminDashboard({
     submittedThisMonth,
     trendRows,
     inquiryRows,
+    newInquiryCount,
     pageContent,
     homeContent,
     totalMediaAssets,
@@ -142,29 +153,29 @@ async function AdminDashboard({
     memberRows,
     activityRows,
   ] = await Promise.all([
-    canManageInquiries
+    shouldLoadInquiryStats
       ? prisma.inquiry.groupBy({
           by: ["status"],
           _count: { _all: true },
         })
       : Promise.resolve([]),
-    canManageInquiries
+    shouldLoadInquiryStats || shouldLoadInquiryList
       ? prisma.inquiry.count()
       : Promise.resolve(0),
-    canManageInquiries
+    shouldLoadInquiryStats
       ? prisma.inquiry.count({
           where: {
             createdAt: { gte: monthStart },
           },
         })
       : Promise.resolve(0),
-    canManageInquiries
+    shouldLoadInquiryStats
       ? prisma.inquiry.findMany({
           where: { createdAt: { gte: trendStart } },
           select: { createdAt: true },
         })
       : Promise.resolve([]),
-    canManageInquiries
+    shouldLoadInquiryList
       ? prisma.inquiry.findMany({
           orderBy: { createdAt: "desc" },
           take: 100,
@@ -182,36 +193,31 @@ async function AdminDashboard({
           },
         })
       : Promise.resolve([]),
-    Promise.all(
-      Object.entries(sitePages).map(async ([slug, fallback]) => {
-        const page = await getSitePageForAdmin(slug);
-        if (!page) {
-          return null;
-        }
-        return {
-          slug,
-          label: `${fallback.eyebrow} · /${slug}`,
-          initialJson: JSON.stringify(page.content),
-          updatedAt: page.updatedAt?.toISOString() ?? null,
-          customized: page.isCustomized,
-        };
-      }),
-    ),
-    getHomeCmsContentForAdmin(),
-    prisma.mediaAsset.count(),
-    prisma.mediaAsset.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      select: {
-        id: true,
-        filename: true,
-        originalName: true,
-        contentType: true,
-        sizeBytes: true,
-        createdAt: true,
-      },
-    }),
-    canManageTeam
+    canManageInquiries && !shouldLoadInquiryStats
+      ? prisma.inquiry.count({ where: { status: "NEW" } })
+      : Promise.resolve(0),
+    shouldLoadEditors
+      ? getSitePagesForAdmin()
+      : Promise.resolve([]),
+    shouldLoadEditors
+      ? getHomeCmsContentForAdmin()
+      : Promise.resolve(null),
+    shouldLoadMedia ? prisma.mediaAsset.count() : Promise.resolve(0),
+    activeView === "media"
+      ? prisma.mediaAsset.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 30,
+          select: {
+            id: true,
+            filename: true,
+            originalName: true,
+            contentType: true,
+            sizeBytes: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    shouldLoadTeam
       ? prisma.adminUser.findMany({
           where: isSuperadmin ? {} : { role: { not: "SUPERADMIN" } },
           orderBy: { createdAt: "asc" },
@@ -225,21 +231,25 @@ async function AdminDashboard({
           },
         })
       : Promise.resolve([]),
-    prisma.adminAuditLog.findMany({
-      where: {
-        createdAt: { gte: activityStart },
-        ...(isSuperadmin ? {} : { entity: { in: ["site-page", "homepage", "media"] } }),
-      },
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        action: true,
-        entity: true,
-        createdAt: true,
-        actor: { select: { email: true, role: true } },
-      },
-    }),
+    shouldLoadActivity
+      ? prisma.adminAuditLog.findMany({
+          where: {
+            createdAt: { gte: activityStart },
+            ...(isSuperadmin
+              ? {}
+              : { entity: { in: ["site-page", "homepage", "media"] } }),
+          },
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: {
+            id: true,
+            action: true,
+            entity: true,
+            createdAt: true,
+            actor: { select: { email: true, role: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const counts: StatusCounts = {
@@ -269,16 +279,24 @@ async function AdminDashboard({
     .toUpperCase();
 
   const editors: CmsPageEditorData[] = [
-    {
-      slug: "homepage",
-      label: "Homepage · /",
-      initialJson: JSON.stringify(homeContent.content),
-      updatedAt: homeContent.updatedAt?.toISOString() ?? null,
-      customized: homeContent.customized,
-    },
-    ...pageContent.filter(
-      (page): page is NonNullable<typeof page> => page !== null,
-    ),
+    ...(homeContent
+      ? [
+          {
+            slug: "homepage",
+            label: "Homepage · /",
+            initialJson: JSON.stringify(homeContent.content),
+            updatedAt: homeContent.updatedAt?.toISOString() ?? null,
+            customized: homeContent.customized,
+          },
+        ]
+      : []),
+    ...pageContent.map((page) => ({
+      slug: page.slug,
+      label: `${page.eyebrow} · /${page.slug}`,
+      initialJson: JSON.stringify(page.content),
+      updatedAt: page.updatedAt?.toISOString() ?? null,
+      customized: page.isCustomized,
+    })),
   ];
   const inquiries: AdminInquiry[] = inquiryRows.map((inquiry) => ({
     ...inquiry,
@@ -297,84 +315,15 @@ async function AdminDashboard({
   return (
     <main className={styles.adminPage}>
       <div className={styles.shell}>
-        <aside className={styles.sidebar}>
-          <Link className={styles.brand} href="/admin" aria-label="Annapurna admin home">
-            <span className={styles.brandMark}>A</span>
-            <span>
-              Annapurna
-              <small>CONTROL CENTER</small>
-            </span>
-          </Link>
-
-          <nav aria-label="Admin navigation" className={styles.sideNav}>
-            <p className={styles.navCaption}>Workspace</p>
-            <Link
-              aria-current={activeView === "overview" ? "page" : undefined}
-              className={navClass("overview")}
-              href="/admin"
-            >
-              <span aria-hidden="true">▦</span> Overview
-            </Link>
-            {canManageInquiries && (
-              <Link
-                aria-current={activeView === "inquiries" ? "page" : undefined}
-                className={navClass("inquiries")}
-                href="/admin?view=inquiries"
-              >
-                <span aria-hidden="true">✉</span> Inquiries
-                {counts.NEW > 0 && (
-                  <span className={styles.navCount}>{counts.NEW}</span>
-                )}
-              </Link>
-            )}
-            <Link
-              aria-current={activeView === "site-content" ? "page" : undefined}
-              className={navClass("site-content")}
-              href="/admin?view=site-content"
-            >
-              <span aria-hidden="true">▤</span> Site content
-            </Link>
-            <Link
-              aria-current={activeView === "media" ? "page" : undefined}
-              className={navClass("media")}
-              href="/admin?view=media"
-            >
-              <span aria-hidden="true">▧</span> Media library
-            </Link>
-            <Link
-              aria-current={activeView === "activity" ? "page" : undefined}
-              className={navClass("activity")}
-              href="/admin?view=activity"
-            >
-              <span aria-hidden="true">◷</span> Activity
-            </Link>
-            {canManageTeam && (
-              <Link
-                aria-current={activeView === "team" ? "page" : undefined}
-                className={navClass("team")}
-                href="/admin?view=team"
-              >
-                <span aria-hidden="true">♙</span> Team access
-              </Link>
-            )}
-            <p className={styles.navCaption}>Account</p>
-            <Link
-              aria-current={activeView === "security" ? "page" : undefined}
-              className={navClass("security")}
-              href="/admin?view=security"
-            >
-              <span aria-hidden="true">⚙</span> Security
-            </Link>
-          </nav>
-
-          <div className={styles.sidebarBottom}>
-            <span className={styles.connectionStatus}>
-              <span aria-hidden="true" />
-              Connected
-            </span>
-            <small>{admin.email}</small>
-          </div>
-        </aside>
+        <AdminSidebar
+          activeView={activeView}
+          canManageInquiries={canManageInquiries}
+          canManageTeam={canManageTeam}
+          email={admin.email}
+          newInquiryCount={
+            shouldLoadInquiryStats ? counts.NEW : newInquiryCount
+          }
+        />
 
         <div className={styles.mainColumn}>
           <header className={styles.topbar}>

@@ -36,6 +36,48 @@
   background: #14251e;
 }
 
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobileMenuToggle,
+.mobileNavBackdrop {
+  display: none;
+}
+
+.mobileMenuToggle {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #3b5747;
+  border-radius: 8px;
+  color: #f3f8f4;
+  background: #20382b;
+  font: inherit;
+  font-size: var(--admin-font-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menuIcon {
+  display: grid;
+  gap: 4px;
+}
+
+.menuIcon span {
+  display: block;
+  width: 17px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -76,6 +118,10 @@
   flex-direction: column;
   gap: 4px;
   margin-top: 28px;
+}
+
+.sideNavOpen {
+  display: flex;
 }
 
 .navCaption {
@@ -1339,11 +1385,44 @@
   gap: 15px;
 }
 
-.mediaUpload {
+.mediaEmptyState {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e6ece7;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.mediaEmptyState > span {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  color: #39704e;
+  background: #edf6ef;
+  font-size: 19px;
+}
+
+.mediaEmptyState strong {
+  color: #314238;
+  font-size: var(--admin-font-body);
+}
+
+.mediaEmptyState p {
+  margin: 4px 0 0;
+  color: #78847b;
+  font-size: var(--admin-font-caption);
+  line-height: 1.5;
+}
+
+.mediaUpload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 16px;
   padding: 16px;
   border: 1px dashed #bfd3c4;
@@ -1367,13 +1446,14 @@
 
 .uploadControls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
 }
 
 .uploadControls input[type="file"] {
-  width: min(100%, 360px);
+  width: min(36vw, 360px);
+  min-width: 240px;
   min-height: 38px;
   padding: 4px;
   border: 1px solid #dfe7e1;
@@ -1514,10 +1594,25 @@
   }
 
   .sidebar {
-    position: relative;
+    position: sticky;
+    z-index: 50;
+    top: 0;
     height: auto;
     min-height: 0;
-    padding: 15px 18px;
+    padding: 10px 16px;
+    box-shadow: 0 3px 14px rgb(15 32 23 / 12%);
+  }
+
+  .brand {
+    padding: 0;
+  }
+
+  .brand small {
+    display: none;
+  }
+
+  .mobileMenuToggle {
+    display: inline-flex;
   }
 
   .sidebarBottom {
@@ -1525,36 +1620,77 @@
   }
 
   .sideNav {
+    display: none;
+  }
+
+  .sideNavOpen {
+    position: fixed;
+    z-index: 52;
+    top: 68px;
+    right: 12px;
+    left: 12px;
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 14px;
+    max-height: calc(100dvh - 84px);
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #365343;
+    border-radius: 12px;
+    background: #14251e;
+    box-shadow: 0 18px 48px rgb(10 23 16 / 32%);
+  }
+
+  .mobileNavBackdrop {
+    position: fixed;
+    z-index: 51;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgb(9 20 14 / 48%);
   }
 
   .navCaption {
-    display: none;
+    padding: 10px 10px 5px;
   }
 
   .navLink {
-    min-height: 32px;
-    padding: 0 9px;
-    font-size: var(--admin-font-caption);
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: var(--admin-font-body);
   }
 
   .navLink > span:first-child {
-    display: none;
+    display: inline-block;
   }
 
   .topbar {
+    position: static;
     flex-wrap: wrap;
     min-height: 58px;
     padding-top: 10px;
     padding-bottom: 10px;
   }
 
+  .dashboardContent {
+    padding-top: 26px;
+  }
+
   .overviewGrid {
     grid-template-columns: 1fr;
+  }
+
+  .mediaUpload {
+    grid-template-columns: 1fr;
+  }
+
+  .mediaEmptyState {
+    align-items: flex-start;
+  }
+
+  .uploadControls {
+    flex-wrap: wrap;
   }
 }
 
@@ -1570,6 +1706,7 @@
   .topbarActions {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 7px;
   }
 
@@ -1585,7 +1722,27 @@
   }
 
   .dashboardContent {
-    padding: 24px 14px;
+    padding: 22px 14px;
+  }
+
+  .topbar {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .panelHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .uploadControls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .uploadControls input[type="file"] {
+    width: 100%;
+    min-width: 0;
   }
 
   .tableTools {
