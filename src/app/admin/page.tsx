@@ -67,6 +67,7 @@ function actionLabel(action: string) {
     "inquiry.status.update": "Updated inquiry status",
     "media.upload": "Uploaded an image",
     "admin.invite.create": "Invited an admin",
+    "admin.invite.resend": "Resent an admin invitation",
     "admin.invite.delivery_failed": "Invitation delivery failed",
     "admin.role.update": "Changed an admin role",
     "admin.account.deactivate": "Deactivated an admin account",

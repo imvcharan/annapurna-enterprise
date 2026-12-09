@@ -49,40 +49,80 @@ export async function loginAdmin(
     return { error: "Email or password is incorrect." };
   }
 
-  const admin = await prisma.adminUser.findUnique({
-    where: { email: credentials.data.email },
-    select: {
-      id: true,
-      passwordHash: true,
-      role: true,
-      isActive: true,
-      sessionVersion: true,
-    },
-  });
+  let admin: {
+    id: string;
+    passwordHash: string;
+    isActive: boolean;
+    sessionVersion: number;
+  } | null;
+  try {
+    admin = await prisma.adminUser.findUnique({
+      where: { email: credentials.data.email },
+      select: {
+        id: true,
+        passwordHash: true,
+        isActive: true,
+        sessionVersion: true,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Admin sign-in lookup failed.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return {
+      error: "Sign-in is temporarily unavailable. Please try again later.",
+    };
+  }
 
-  if (
-    !admin ||
-    !admin.isActive ||
-    !(await compare(credentials.data.password, admin.passwordHash))
-  ) {
+  if (!admin || !admin.isActive) {
     return { error: "Email or password is incorrect." };
   }
 
-  await prisma.$transaction([
-    prisma.adminUser.update({
-      where: { id: admin.id },
-      data: { lastLoginAt: new Date() },
-    }),
-    prisma.adminAuditLog.create({
-      data: {
-        actorId: admin.id,
-        action: "auth.login",
-        entity: "admin",
-        entityId: admin.id,
-      },
-    }),
-  ]);
-  await createAdminSession(admin.id, admin.sessionVersion);
+  let passwordMatches: boolean;
+  try {
+    passwordMatches = await compare(
+      credentials.data.password,
+      admin.passwordHash,
+    );
+  } catch (error) {
+    console.error(
+      "Admin password verification failed.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return {
+      error: "Sign-in is temporarily unavailable. Please try again later.",
+    };
+  }
+  if (!passwordMatches) {
+    return { error: "Email or password is incorrect." };
+  }
+
+  try {
+    await prisma.$transaction([
+      prisma.adminUser.update({
+        where: { id: admin.id },
+        data: { lastLoginAt: new Date() },
+      }),
+      prisma.adminAuditLog.create({
+        data: {
+          actorId: admin.id,
+          action: "auth.login",
+          entity: "admin",
+          entityId: admin.id,
+        },
+      }),
+    ]);
+    await createAdminSession(admin.id, admin.sessionVersion);
+  } catch (error) {
+    console.error(
+      "Admin sign-in could not be completed.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return {
+      error: "Sign-in is temporarily unavailable. Please try again later.",
+    };
+  }
   redirect("/admin");
 }
 

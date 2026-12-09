@@ -162,7 +162,10 @@ export default function AdminTeamPanel({
       <section className={styles.invitePanel} aria-labelledby="invite-admin-title">
         <div>
           <h3 id="invite-admin-title">Invite a teammate</h3>
-          <p>They’ll set their password using a private, expiring email link.</p>
+          <p>
+            They’ll set their password using a private, expiring email link.
+            Retry a failed invitation by submitting the same address again.
+          </p>
         </div>
         <InviteAdminForm />
       </section>

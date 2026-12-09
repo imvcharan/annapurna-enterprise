@@ -307,10 +307,25 @@ export async function inviteAdmin(
 
   const existing = await prisma.adminUser.findUnique({
     where: { email: parsed.data.email },
-    select: { id: true },
+    select: { id: true, isActive: true },
   });
-  if (existing) {
+  let retryingInvite = false;
+  if (existing?.isActive) {
     return { error: "An admin account already exists for that email." };
+  }
+  if (existing) {
+    const latestAdminEvent = await prisma.adminAuditLog.findFirst({
+      where: { entity: "admin", entityId: existing.id },
+      orderBy: { createdAt: "desc" },
+      select: { action: true },
+    });
+    if (latestAdminEvent?.action !== "admin.invite.delivery_failed") {
+      return {
+        error:
+          "An inactive account already exists. Only failed invitations can be retried here.",
+      };
+    }
+    retryingInvite = true;
   }
 
   const inviteToken = randomBytes(32).toString("base64url");
@@ -318,37 +333,80 @@ export async function inviteAdmin(
   let invitedUserId: string;
 
   try {
-    const user = await prisma.$transaction(async (transaction) => {
-      const createdUser = await transaction.adminUser.create({
-        data: {
-          email: parsed.data.email,
-          passwordHash: await hash(temporaryPassword, 12),
-          role: parsed.data.role,
-          isActive: true,
-        },
-        select: { id: true },
-      });
+    if (existing) {
+      invitedUserId = existing.id;
+      await prisma.$transaction(async (transaction) => {
+        const reactivated = await transaction.adminUser.updateMany({
+          where: { id: existing.id, isActive: false },
+          data: {
+            role: parsed.data.role,
+            isActive: true,
+            sessionVersion: { increment: 1 },
+          },
+        });
+        if (reactivated.count !== 1) {
+          throw new Error("The inactive account changed before the retry.");
+        }
 
-      await transaction.adminAccessToken.create({
-        data: {
-          adminUserId: createdUser.id,
-          tokenHash: hashAccessToken(inviteToken),
-          purpose: "INVITATION",
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        },
+        await transaction.adminAccessToken.updateMany({
+          where: {
+            adminUserId: existing.id,
+            purpose: "INVITATION",
+            usedAt: null,
+          },
+          data: { usedAt: new Date() },
+        });
+        await transaction.adminAccessToken.create({
+          data: {
+            adminUserId: existing.id,
+            tokenHash: hashAccessToken(inviteToken),
+            purpose: "INVITATION",
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          },
+        });
+        await transaction.adminAuditLog.create({
+          data: {
+            actorId: actor.id,
+            action: "admin.invite.resend",
+            entity: "admin",
+            entityId: existing.id,
+            metadata: { role: parsed.data.role },
+          },
+        });
       });
-      await transaction.adminAuditLog.create({
-        data: {
-          actorId: actor.id,
-          action: "admin.invite.create",
-          entity: "admin",
-          entityId: createdUser.id,
-          metadata: { role: parsed.data.role },
-        },
+    } else {
+      const user = await prisma.$transaction(async (transaction) => {
+        const createdUser = await transaction.adminUser.create({
+          data: {
+            email: parsed.data.email,
+            passwordHash: await hash(temporaryPassword, 12),
+            role: parsed.data.role,
+            isActive: true,
+          },
+          select: { id: true },
+        });
+
+        await transaction.adminAccessToken.create({
+          data: {
+            adminUserId: createdUser.id,
+            tokenHash: hashAccessToken(inviteToken),
+            purpose: "INVITATION",
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          },
+        });
+        await transaction.adminAuditLog.create({
+          data: {
+            actorId: actor.id,
+            action: "admin.invite.create",
+            entity: "admin",
+            entityId: createdUser.id,
+            metadata: { role: parsed.data.role },
+          },
+        });
+        return createdUser;
       });
-      return createdUser;
-    });
-    invitedUserId = user.id;
+      invitedUserId = user.id;
+    }
   } catch (error) {
     console.error(
       "Admin invitation could not be created.",
@@ -412,7 +470,9 @@ export async function inviteAdmin(
   }
 
   revalidatePath("/admin");
-  return { success: `Invitation sent to ${parsed.data.email}.` };
+  return {
+    success: `Invitation ${retryingInvite ? "resent" : "sent"} to ${parsed.data.email}.`,
+  };
 }
 
 export async function updateAdminRole(

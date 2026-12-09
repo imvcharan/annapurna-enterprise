@@ -326,7 +326,7 @@ function CmsPageForm({ page }: { page: CmsPageEditorData }) {
         </div>
         <Link
           className={styles.previewLink}
-          href={`/${page.slug}`}
+          href={page.slug === "homepage" ? "/" : `/${page.slug}`}
           rel="noreferrer"
           target="_blank"
         >
