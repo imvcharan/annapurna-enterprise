@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/form-state";
 import { sendContactInquiryEmail } from "@/lib/contact-email";
+import { sendNewInquiryAdminNotification } from "@/lib/admin-notifications";
 
 const inquirySchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -48,6 +49,17 @@ export async function submitInquiry(
       console.error(
         "Contact inquiry could not be saved.",
         error instanceof Error ? error.name : "Unknown error",
+      );
+    }
+  }
+
+  if (inquirySaved) {
+    try {
+      await sendNewInquiryAdminNotification(parsed.data);
+    } catch (error) {
+      console.error(
+        "Admin inquiry notifications could not be delivered.",
+        error instanceof Error ? error.message : "Unknown error",
       );
     }
   }

@@ -35,23 +35,32 @@ and quote forms save submissions to PostgreSQL.
 ## Contact email delivery
 
 Contact and quote form submissions are emailed to
-`annapurnaenterprises1965@gmail.com` through Resend. The sender's reply-to is
-set to the email address entered in the form.
+`annapurnaenterprises1965@gmail.com` through Hostinger SMTP. The sender's
+reply-to is set to the email address entered in the form.
 
-1. Create a Resend account and verify `annapurnaenterprises.in` by adding the
-   DNS records Resend provides. The sender address does not need to be a
-   separate inbox.
-2. Create a Resend API key with sending access.
-3. Set `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` in `.env` for local use and in
-   the production host's environment settings. For example:
+1. Create or choose an active Hostinger mailbox on `annapurnaenterprises.in`.
+   In hPanel, open the mailbox's **Connect apps** or **Configuration settings**
+   to confirm its SMTP server, port, and encryption. Common Hostinger settings
+   are `smtp.hostinger.com`, port `465` with SSL/TLS, or port `587` with
+   STARTTLS; use the values shown for your mailbox.
+2. Set the SMTP values and sender address in `.env` for local use and in the
+   production host's environment settings. The sender address should belong to
+   the authenticated mailbox. For example:
 
    ```dotenv
-   RESEND_API_KEY="re_your_real_key"
-   CONTACT_FROM_EMAIL="Annapurna Enterprises <website@annapurnaenterprises.in>"
+   SMTP_HOST="smtp.hostinger.com"
+   SMTP_PORT="465"
+   SMTP_SECURE="true"
+   SMTP_USER="contact@annapurnaenterprises.in"
+   SMTP_PASSWORD="your-mailbox-password"
+   CONTACT_FROM_EMAIL="Annapurna Enterprises <contact@annapurnaenterprises.in>"
    ```
 
-The recipient address is fixed in the server-side email handler; no recipient
-environment variable is required. Never commit the real API key.
+Website inquiries are delivered to
+`annapurnaenterprises1965@gmail.com`; active Admin and Superadmin users also
+receive new-inquiry alerts. The recipient address is fixed in the server-side
+email handler; no recipient environment variable is required. Keep SMTP
+credentials private.
 
 ## Run locally
 
