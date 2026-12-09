@@ -7,7 +7,9 @@ import { z } from "zod";
 import {
   clearAdminSession,
   createAdminSession,
-  requireSuperadmin,
+  requireContentEditor,
+  requireInquiryManager,
+  requireAdmin,
 } from "@/lib/admin-session";
 import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
@@ -49,23 +51,43 @@ export async function loginAdmin(
 
   const admin = await prisma.adminUser.findUnique({
     where: { email: credentials.data.email },
-    select: { id: true, passwordHash: true, role: true },
+    select: {
+      id: true,
+      passwordHash: true,
+      role: true,
+      isActive: true,
+      sessionVersion: true,
+    },
   });
 
   if (
     !admin ||
-    admin.role !== "SUPERADMIN" ||
+    !admin.isActive ||
     !(await compare(credentials.data.password, admin.passwordHash))
   ) {
     return { error: "Email or password is incorrect." };
   }
 
-  await createAdminSession(admin.id);
+  await prisma.$transaction([
+    prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { lastLoginAt: new Date() },
+    }),
+    prisma.adminAuditLog.create({
+      data: {
+        actorId: admin.id,
+        action: "auth.login",
+        entity: "admin",
+        entityId: admin.id,
+      },
+    }),
+  ]);
+  await createAdminSession(admin.id, admin.sessionVersion);
   redirect("/admin");
 }
 
 export async function logoutAdmin() {
-  await requireSuperadmin();
+  await requireAdmin();
   await clearAdminSession();
   redirect("/admin/login");
 }
@@ -74,7 +96,7 @@ export async function saveSiteContent(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireSuperadmin();
+  const admin = await requireContentEditor();
 
   const content = siteContentSchema.safeParse({
     heroEyebrow: formData.get("heroEyebrow"),
@@ -87,32 +109,65 @@ export async function saveSiteContent(
     return { error: "Please review the content fields and try again." };
   }
 
-  await prisma.siteContent.upsert({
-    where: { id: "homepage" },
-    create: { id: "homepage", ...content.data },
-    update: content.data,
-  });
+  await prisma.$transaction([
+    prisma.siteContent.upsert({
+      where: { id: "homepage" },
+      create: { id: "homepage", ...content.data },
+      update: content.data,
+    }),
+    prisma.adminAuditLog.create({
+      data: {
+        actorId: admin.id,
+        action: "content.update",
+        entity: "homepage",
+        entityId: "homepage",
+      },
+    }),
+  ]);
 
   revalidatePath("/");
   revalidatePath("/admin");
   return { success: "Homepage content saved." };
 }
 
-export async function updateInquiryStatus(formData: FormData) {
-  await requireSuperadmin();
+export async function updateInquiryStatus(
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const admin = await requireInquiryManager();
 
   const update = inquiryStatusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
   });
   if (!update.success) {
-    throw new Error("Invalid inquiry status update.");
+    return { error: "Invalid inquiry status update." };
   }
 
-  await prisma.inquiry.update({
-    where: { id: update.data.id },
-    data: { status: update.data.status },
-  });
+  try {
+    await prisma.$transaction([
+      prisma.inquiry.update({
+        where: { id: update.data.id },
+        data: { status: update.data.status },
+      }),
+      prisma.adminAuditLog.create({
+        data: {
+          actorId: admin.id,
+          action: "inquiry.status.update",
+          entity: "inquiry",
+          entityId: update.data.id,
+          metadata: { status: update.data.status },
+        },
+      }),
+    ]);
+  } catch (error) {
+    console.error(
+      "Inquiry status could not be updated.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return { error: "We couldn't update this inquiry. Please try again." };
+  }
 
   revalidatePath("/admin");
+  return { success: "Inquiry status updated." };
 }

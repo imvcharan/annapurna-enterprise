@@ -14,9 +14,13 @@ export default function AdminLoginPage() {
   return (
     <main className={styles.loginPage}>
       <section className={styles.loginPanel}>
-        <h1>Superadmin sign in</h1>
-        <p>Sign in to manage website inquiries and homepage content.</p>
+        <p className={styles.loginEyebrow}>Annapurna CMS</p>
+        <h1>Admin sign in</h1>
+        <p>Secure access to the website content and operations dashboard.</p>
         <AdminLoginForm />
+        <p>
+          <Link href="/admin/forgot-password">Forgot your password?</Link>
+        </p>
         <p>
           <Link href="/">Return to the public website</Link>
         </p>

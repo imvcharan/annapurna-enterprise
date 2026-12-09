@@ -2,7 +2,8 @@
 
 Next.js App Router website for Annapurna Enterprises. The project is separate
 from the current WordPress site and uses Supabase PostgreSQL with Prisma for
-website inquiries and editable homepage hero content.
+website inquiries, editable public-page content, admin accounts, and media
+metadata.
 
 ## Backend setup
 
@@ -12,7 +13,7 @@ website inquiries and editable homepage hero content.
    password from your Supabase project's database settings.
 3. Generate a strong `ADMIN_SESSION_SECRET` (at least 32 characters) and set
    `SUPERADMIN_EMAIL` and a `SUPERADMIN_PASSWORD` of at least 8 characters.
-4. Install dependencies and initialize the database:
+4. Install dependencies and initialize a new database:
 
    ```bash
    npm install
@@ -21,16 +22,44 @@ website inquiries and editable homepage hero content.
    npm run db:seed
    ```
 
-`db:migrate` applies the checked-in Prisma migration. `db:seed` creates the
+`db:migrate` applies the checked-in Prisma migrations. `db:seed` creates the
 initial superadmin and is safe to rerun; it does not overwrite an existing
 admin password. Keep `.env` and all database credentials private.
+
+### Deploying database changes
+
+The admin CMS migration changes the database schema. Back up the database and
+apply pending migrations with `npm run db:migrate` before deploying code that
+uses them. Never use `db:push` against production. The migration is checked in
+but is not applied automatically by the application or build.
 
 The production build uses Webpack so Next.js can fall back to its WebAssembly
 compiler on Linux hosts whose GLIBC is too old for the native SWC binary.
 
-The admin console is available at `/admin/login`. The superadmin can review
-inquiries, update their status, and edit the homepage hero text. Public contact
-and quote forms save submissions to PostgreSQL.
+The admin console is available at `/admin/login`.
+
+- **Superadmin** can edit public-page content and media, review inquiries, and
+  manage Admin and Editor accounts. Superadmin accounts are protected from
+  deactivation in the dashboard.
+- **Admin** can edit public-page content and media and manage inquiries.
+- **Editor** can edit public-page content and media only.
+- Dashboard analytics count stored inquiry and CMS records; the site does not
+  track visitor traffic.
+- Password reset and teammate invitations use one-time email links. Configure
+  Hostinger SMTP before using these features.
+
+Templates and page structure remain code-managed. The CMS edits page fields,
+SEO metadata, and supported sections/cards; published changes appear on the
+public site immediately.
+
+### Media storage
+
+Local development defaults to `public/uploads`, which is git-ignored.
+Production requires `MEDIA_STORAGE_DIR` to be an absolute path on persistent
+Hostinger storage outside temporary deployment/release directories. Create the
+directory and grant the app process read/write access before deploying. Uploaded
+files are served from `/media/<filename>`; the database stores metadata, not
+the image bytes.
 
 ## Contact email delivery
 
@@ -57,10 +86,12 @@ reply-to is set to the email address entered in the form.
    ```
 
 Website inquiries are delivered to
-`annapurnaenterprises1965@gmail.com`; active Superadmin users also
+`annapurnaenterprises1965@gmail.com`; active Admin and Superadmin users also
 receive new-inquiry alerts. The recipient address is fixed in the server-side
-email handler; no recipient environment variable is required. Keep SMTP
-credentials private.
+email handler; no recipient environment variable is required. Password resets
+and admin invitations use the same SMTP configuration. Keep SMTP credentials
+private. Resend-specific DNS records are not needed for this SMTP setup; remove
+them only after confirming mail works through Hostinger.
 
 ## Run locally
 

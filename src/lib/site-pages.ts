@@ -5,6 +5,7 @@ export type PageCard = {
   video?: string;
   alt?: string;
   label?: string;
+  number?: string;
   id?: string;
   href?: string;
   linkLabel?: string;
@@ -87,6 +88,11 @@ export type SitePage = {
   primaryAction: { label: string; href: string };
   secondaryAction?: { label: string; href: string };
   sections: PageSection[];
+  seo?: {
+    title?: string;
+    description?: string;
+    noIndex?: boolean;
+  };
 };
 
 export const averageDeliveryTime = "2–3 days";
@@ -401,8 +407,8 @@ export const sitePages: Record<string, SitePage> = {
           "Our teams work to deliver essential supplies and partner with NGOs to support lasting community transformation.",
           "We bring procurement, logistics, and practical program support together—helping organizations turn their commitments into action.",
         ],
-        image: "/images/flood-relief-assam.webp",
-        alt: "Annapurna Enterprises flood-relief response in Assam, delivering emergency kits to affected communities",
+        image: "/images/about-who-we-are.webp",
+        alt: "Annapurna Enterprises team member with students during a community program",
         bullets: [
           "Fast, reliable delivery across remote regions",
           "Tailored packages for NGOs, CSR teams, and relief efforts",

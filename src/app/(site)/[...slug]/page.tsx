@@ -6,7 +6,8 @@ import MarketingPage, {
 } from "@/components/site/marketing-page";
 import JsonLd from "@/components/site/json-ld";
 import { getCanonicalPath, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { getSitePage, sitePages } from "@/lib/site-pages";
+import { getCmsSitePage } from "@/lib/site-cms";
+import { sitePages } from "@/lib/site-pages";
 
 type RouteProps = {
   params: Promise<{ slug: string[] }>;
@@ -41,7 +42,7 @@ export async function generateMetadata({
 }: RouteProps): Promise<Metadata> {
   const { slug } = await params;
   redirectLegacyRoutes(slug);
-  const page = getSitePage(slug);
+  const page = await getCmsSitePage(slug);
 
   if (!page) {
     return {
@@ -57,8 +58,9 @@ export async function generateMetadata({
   const canonicalPath = getCanonicalPath(slug.join("/"));
 
   return {
-    title,
-    description: page.description,
+    title: page.seo?.title ?? title,
+    description: page.seo?.description ?? page.description,
+    robots: page.seo?.noIndex ? { index: false, follow: false } : undefined,
     alternates: {
       canonical: canonicalPath,
     },
@@ -66,8 +68,8 @@ export async function generateMetadata({
       type: "website",
       url: canonicalPath,
       siteName: SITE_NAME,
-      title: `${title} | ${SITE_NAME}`,
-      description: page.description,
+      title: `${page.seo?.title ?? title} | ${SITE_NAME}`,
+      description: page.seo?.description ?? page.description,
       images: [
         {
           url: page.image,
@@ -77,8 +79,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${SITE_NAME}`,
-      description: page.description,
+      title: `${page.seo?.title ?? title} | ${SITE_NAME}`,
+      description: page.seo?.description ?? page.description,
       images: [page.image],
     },
   };
@@ -87,7 +89,7 @@ export async function generateMetadata({
 async function ResolvedContentPage({ params }: RouteProps) {
   const { slug } = await params;
   redirectLegacyRoutes(slug);
-  const page = getSitePage(slug);
+  const page = await getCmsSitePage(slug);
 
   if (!page) {
     notFound();

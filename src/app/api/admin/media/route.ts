@@ -1,0 +1,181 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { extname, posix, resolve, sep } from "node:path";
+import { getAdminUser } from "@/lib/admin-session";
+import { getMediaStorageDirectory } from "@/lib/media-storage";
+import { prisma } from "@/lib/prisma";
+
+const maximumUploadBytes = 8 * 1024 * 1024;
+const allowedTypes = new Map([
+  ["image/jpeg", { extension: "jpg", signature: "jpeg" }],
+  ["image/png", { extension: "png", signature: "png" }],
+  ["image/webp", { extension: "webp", signature: "webp" }],
+]);
+
+function matchesImageSignature(bytes: Uint8Array, signature: string) {
+  if (signature === "jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (signature === "png") {
+    return (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  return (
+    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+  );
+}
+
+export async function POST(request: Request) {
+  const admin = await getAdminUser();
+  if (!admin) {
+    return Response.json({ error: "Sign in to upload media." }, { status: 401 });
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > maximumUploadBytes + 1024 * 1024) {
+    return Response.json(
+      { error: "Images must be 8 MB or smaller." },
+      { status: 413 },
+    );
+  }
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return Response.json({ error: "The upload request is invalid." }, { status: 400 });
+  }
+
+  const candidate = formData.get("file");
+  if (!(candidate instanceof File)) {
+    return Response.json({ error: "Choose an image to upload." }, { status: 400 });
+  }
+  if (candidate.size < 1 || candidate.size > maximumUploadBytes) {
+    return Response.json(
+      { error: "Images must be between 1 byte and 8 MB." },
+      { status: 413 },
+    );
+  }
+
+  const type = allowedTypes.get(candidate.type);
+  if (!type) {
+    return Response.json(
+      { error: "Upload a JPG, PNG, or WebP image." },
+      { status: 415 },
+    );
+  }
+
+  const bytes = new Uint8Array(await candidate.arrayBuffer());
+  if (!matchesImageSignature(bytes, type.signature)) {
+    return Response.json(
+      { error: "The file contents do not match its image type." },
+      { status: 415 },
+    );
+  }
+
+  const filename = `${randomUUID()}.${type.extension}`;
+  let directory: string;
+  try {
+    directory = getMediaStorageDirectory();
+  } catch (error) {
+    console.error(
+      "Media storage is not configured.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return Response.json(
+      { error: "Persistent media storage is not configured on this server." },
+      { status: 503 },
+    );
+  }
+
+  const destination = resolve(directory, filename);
+  if (!destination.startsWith(`${directory}${sep}`)) {
+    return Response.json({ error: "Invalid media filename." }, { status: 400 });
+  }
+
+  try {
+    await mkdir(directory, { recursive: true });
+    await writeFile(destination, bytes, { flag: "wx", mode: 0o640 });
+  } catch (error) {
+    console.error(
+      "Uploaded media could not be written to storage.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return Response.json(
+      { error: "The image could not be stored. Check the server media directory." },
+      { status: 500 },
+    );
+  }
+
+  const originalName = posix
+    .basename(candidate.name.replace(/\\/g, "/"))
+    .replace(/[^\w.-]/g, "_")
+    .slice(0, 120);
+  try {
+    const asset = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.mediaAsset.create({
+        data: {
+          filename,
+          originalName: originalName || `image.${extname(filename).slice(1)}`,
+          contentType: candidate.type,
+          sizeBytes: bytes.byteLength,
+          uploadedById: admin.id,
+        },
+        select: {
+          id: true,
+          filename: true,
+          originalName: true,
+          contentType: true,
+          sizeBytes: true,
+          createdAt: true,
+        },
+      });
+      await transaction.adminAuditLog.create({
+        data: {
+          actorId: admin.id,
+          action: "media.upload",
+          entity: "media",
+          entityId: created.id,
+          metadata: {
+            contentType: created.contentType,
+            sizeBytes: created.sizeBytes,
+          },
+        },
+      });
+      return created;
+    });
+    return Response.json({
+      ...asset,
+      url: `/media/${asset.filename}`,
+      createdAt: asset.createdAt.toISOString(),
+    });
+  } catch (error) {
+    try {
+      await unlink(destination);
+    } catch (cleanupError) {
+      console.error(
+        "An unregistered media file could not be removed after upload failure.",
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : "Unknown error",
+      );
+    }
+    console.error(
+      "Uploaded media could not be registered.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return Response.json(
+      { error: "The image was not added to the media library. Please retry." },
+      { status: 500 },
+    );
+  }
+}

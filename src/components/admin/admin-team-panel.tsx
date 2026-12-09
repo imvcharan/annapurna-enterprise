@@ -1,0 +1,214 @@
+"use client";
+
+import { useActionState } from "react";
+import {
+  deactivateAdmin,
+  inviteAdmin,
+  updateAdminRole,
+} from "@/app/admin/account-actions";
+import styles from "@/app/admin/admin.module.css";
+
+export type AdminMember = {
+  id: string;
+  email: string;
+  role: "SUPERADMIN" | "ADMIN" | "EDITOR";
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+};
+
+function InviteAdminForm() {
+  const [state, formAction, pending] = useActionState(inviteAdmin, {});
+
+  return (
+    <form action={formAction} className={styles.inviteForm}>
+      <label>
+        Invite by email
+        <input
+          autoComplete="email"
+          maxLength={254}
+          name="email"
+          placeholder="name@organization.org"
+          required
+          type="email"
+        />
+      </label>
+      <label>
+        Access level
+        <select defaultValue="EDITOR" name="role">
+          <option value="EDITOR">Editor · public content only</option>
+          <option value="ADMIN">Admin · content and inquiries</option>
+        </select>
+      </label>
+      <button disabled={pending} type="submit">
+        {pending ? "Sending invitation..." : "Send invitation"}
+      </button>
+      {state.error && (
+        <p className={styles.error} role="alert">
+          {state.error}
+        </p>
+      )}
+      {state.success && (
+        <p className={styles.success} role="status">
+          {state.success}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function MemberRoleForm({ member }: { member: AdminMember }) {
+  const [state, formAction, pending] = useActionState(updateAdminRole, {});
+  if (member.role === "SUPERADMIN") {
+    return <span className={styles.roleBadge}>Superadmin</span>;
+  }
+
+  return (
+    <form action={formAction} className={styles.memberRoleForm}>
+      <input name="id" type="hidden" value={member.id} />
+      <select aria-label={`Role for ${member.email}`} defaultValue={member.role} name="role">
+        <option value="ADMIN">Admin</option>
+        <option value="EDITOR">Editor</option>
+      </select>
+      <button disabled={pending} type="submit">
+        {pending ? "Saving..." : "Save role"}
+      </button>
+      {state.error && (
+        <span className={styles.inlineError} role="alert">
+          {state.error}
+        </span>
+      )}
+      {state.success && (
+        <span className={styles.inlineSuccess} role="status">
+          {state.success}
+        </span>
+      )}
+    </form>
+  );
+}
+
+function DeactivateMemberForm({
+  member,
+  isCurrentUser,
+}: {
+  member: AdminMember;
+  isCurrentUser: boolean;
+}) {
+  const [state, formAction, pending] = useActionState(deactivateAdmin, {});
+
+  if (!member.isActive) {
+    return <span className={styles.statusBadge} data-status="inactive">Inactive</span>;
+  }
+  if (isCurrentUser) {
+    return <span className={styles.statusBadge} data-status="active">You</span>;
+  }
+  if (member.role === "SUPERADMIN") {
+    return <span className={styles.statusBadge} data-status="protected">Protected</span>;
+  }
+
+  return (
+    <form
+      action={formAction}
+      className={styles.deactivateForm}
+      onSubmit={(event) => {
+        if (!window.confirm(`Deactivate ${member.email}? They will lose access immediately.`)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input name="id" type="hidden" value={member.id} />
+      <button disabled={pending} type="submit">
+        {pending ? "Deactivating..." : "Deactivate"}
+      </button>
+      {state.error && (
+        <span className={styles.inlineError} role="alert">
+          {state.error}
+        </span>
+      )}
+      {state.success && (
+        <span className={styles.inlineSuccess} role="status">
+          {state.success}
+        </span>
+      )}
+    </form>
+  );
+}
+
+export default function AdminTeamPanel({
+  members,
+  currentAdminId,
+}: {
+  members: AdminMember[];
+  currentAdminId: string;
+}) {
+  const activeCount = members.filter((member) => member.isActive).length;
+
+  return (
+    <div className={styles.teamPanel}>
+      <div className={styles.roleOverview}>
+        <article>
+          <span className={styles.roleBadge}>Superadmin</span>
+          <p>Full control, including team access and security settings.</p>
+        </article>
+        <article>
+          <span className={styles.roleBadge}>Admin</span>
+          <p>Manage all site content, uploaded media, and incoming inquiries.</p>
+        </article>
+        <article>
+          <span className={styles.roleBadge}>Editor</span>
+          <p>Edit and publish public site content and upload images.</p>
+        </article>
+      </div>
+      <section className={styles.invitePanel} aria-labelledby="invite-admin-title">
+        <div>
+          <h3 id="invite-admin-title">Invite a teammate</h3>
+          <p>They’ll set their password using a private, expiring email link.</p>
+        </div>
+        <InviteAdminForm />
+      </section>
+      <div className={styles.teamTableHeading}>
+        <div>
+          <h3>Admin accounts</h3>
+          <p>{activeCount} active · {members.length} total</p>
+        </div>
+      </div>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">Role</th>
+              <th scope="col">Last sign in</th>
+              <th scope="col">Access</th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member) => (
+              <tr key={member.id}>
+                <td>
+                  <strong>{member.email}</strong>
+                  <span>
+                    Added{" "}
+                    {new Date(member.createdAt).toLocaleDateString("en-IN")}
+                  </span>
+                </td>
+                <td><MemberRoleForm member={member} /></td>
+                <td>
+                  {member.lastLoginAt
+                    ? new Date(member.lastLoginAt).toLocaleString("en-IN")
+                    : "Never"}
+                </td>
+                <td>
+                  <DeactivateMemberForm
+                    isCurrentUser={member.id === currentAdminId}
+                    member={member}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -16,7 +16,8 @@ export async function sendNewInquiryAdminNotification(
 ): Promise<void> {
   const admins = await prisma.adminUser.findMany({
     where: {
-      role: "SUPERADMIN",
+      isActive: true,
+      role: { in: ["SUPERADMIN", "ADMIN"] },
       NOT: { email: CONTACT_EMAIL },
     },
     select: { email: true },

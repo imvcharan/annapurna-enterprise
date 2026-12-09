@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,24 +10,19 @@ import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
 import ServiceCardCarousel from "@/components/site/service-card-carousel";
 import TestimonialCarousel from "@/components/site/testimonial-carousel";
 import JsonLd from "@/components/site/json-ld";
-import { getSiteContent } from "@/lib/site-content";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
+import { getHomeCmsContent } from "@/lib/home-cms";
+import { getCmsSitePage } from "@/lib/site-cms";
+import { SITE_URL } from "@/lib/seo";
 import {
-  averageDeliveryTime,
-  csrSteps,
   productCards,
   serviceCards,
+  type PageCard,
+  type SitePage,
 } from "@/lib/site-pages";
 import styles from "./page.module.css";
 
-const metrics = [
-  { value: "22+", label: "States reached", icon: "coverage" },
-  { value: "50+", label: "NGO partners", icon: "partners" },
-  { value: averageDeliveryTime, label: "Average delivery", icon: "delivery" },
-  { value: "1,00,000+", label: "Kits delivered", icon: "kits" },
-] as const;
-
-type MetricIconName = (typeof metrics)[number]["icon"];
+const metricIcons = ["coverage", "partners", "delivery", "kits"] as const;
+type MetricIconName = (typeof metricIcons)[number];
 
 function MetricIcon({ name }: { name: MetricIconName }) {
   const paths = {
@@ -74,31 +70,18 @@ function MetricIcon({ name }: { name: MetricIconName }) {
   );
 }
 
-const services = serviceCards
-  .filter((service) => service.id !== "csr-support")
-  .map((service, index) => ({
-    ...service,
-    number: String(index + 1).padStart(2, "0"),
-  }));
-const productPreviews = productCards.slice(0, 4);
+function cardsFromPage(page: SitePage | undefined, fallback: PageCard[]) {
+  const section = page?.sections.find((item) => item.type === "cards");
+  return section?.type === "cards" ? section.cards : fallback;
+}
 
-const testimonials = [
-  {
-    quote:
-      "Their speed, quality and commitment are truly commendable. Annapurna has been a reliable partner for our disaster relief programs.",
-    name: "Goonj Foundation",
-  },
-  {
-    quote:
-      "Professional team with a strong logistics network. They understand our needs and deliver beyond expectations.",
-    name: "Habitat for Humanity",
-  },
-  {
-    quote:
-      "Their relief distribution execution was timely and highly organized, helping us reach remote communities quickly.",
-    name: "Care India",
-  },
-];
+function isImageCard(card: PageCard): card is PageCard & {
+  image: string;
+  alt: string;
+  id: string;
+} {
+  return Boolean(card.image && card.alt && card.id);
+}
 
 function ArrowIcon() {
   return (
@@ -115,7 +98,21 @@ function ArrowIcon() {
 
 async function HomePageContent() {
   await connection();
-  const siteContent = await getSiteContent();
+  const [content, servicePage, productsPage] = await Promise.all([
+    getHomeCmsContent(),
+    getCmsSitePage(["services"]),
+    getCmsSitePage(["products"]),
+  ]);
+  const services = cardsFromPage(servicePage, serviceCards)
+    .filter((service) => service.id !== "csr-support")
+    .map((service, index) => ({
+      number: service.number ?? String(index + 1).padStart(2, "0"),
+      title: service.title,
+      description: service.description,
+    }));
+  const productPreviews = cardsFromPage(productsPage, productCards)
+    .filter(isImageCard)
+    .slice(0, 4);
 
   return (
     <main className={styles.main} id="main-content">
@@ -125,37 +122,40 @@ async function HomePageContent() {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               <span className={styles.eyebrowMark} aria-hidden="true" />
-              {siteContent.heroEyebrow}
+              {content.hero.eyebrow}
             </p>
             <h1 id="hero-title">
-              {siteContent.heroTitle}
-              <span>{siteContent.heroTitleAccent}</span>
+              {content.hero.title}
+              <span>{content.hero.accent}</span>
             </h1>
             <p className={styles.heroDescription}>
-              {siteContent.heroDescription}
+              {content.hero.description}
             </p>
             <div className={styles.heroActions}>
-              <Link className={styles.primaryButton} href="#contact">
-                Partner with us <ArrowIcon />
+              <Link
+                className={styles.primaryButton}
+                href={content.hero.primaryAction.href}
+              >
+                {content.hero.primaryAction.label} <ArrowIcon />
               </Link>
               <a
                 className={styles.secondaryButton}
-                href="mailto:annapurnaenterprises1965@gmail.com?subject=Request%20a%20quotation"
+                href={content.hero.secondaryAction.href}
               >
-                Request a quotation
+                {content.hero.secondaryAction.label}
               </a>
             </div>
             <div className={styles.heroFootnote}>
               <span className={styles.footnoteLine} aria-hidden="true" />
               <p>
-                Built on care. Delivered with purpose.
-                <span> Ready when your communities need us.</span>
+                {content.hero.footnote}{" "}
+                <span>{content.hero.footnoteAccent}</span>
               </p>
             </div>
           </div>
 
           <div className={styles.heroVisual}>
-            <HeroSlider />
+            <HeroSlider slides={content.slides} />
           </div>
         </div>
         <a className={styles.scrollCue} href="#reach">
@@ -170,8 +170,8 @@ async function HomePageContent() {
       >
         <div className={styles.container}>
           <div className={styles.partnerHeading}>
-            <p className={styles.sectionEyebrow}>Partnerships with purpose</p>
-            <h2 id="partners-title">Trusted by leading organizations</h2>
+            <p className={styles.sectionEyebrow}>{content.partners.eyebrow}</p>
+            <h2 id="partners-title">{content.partners.title}</h2>
           </div>
           <PartnerLogoCarousel />
         </div>
@@ -179,14 +179,14 @@ async function HomePageContent() {
 
       <section className={styles.metrics} id="reach" aria-label="Our reach">
         <div className={`${styles.container} ${styles.metricGrid}`}>
-          {metrics.map((metric, index) => (
+          {content.metrics.map((metric, index) => (
             <div className={styles.metric} key={metric.label}>
               <span className={styles.metricIconBadge} aria-hidden="true">
-                <MetricIcon name={metric.icon} />
+                <MetricIcon name={metricIcons[index] ?? "coverage"} />
               </span>
               <span className={styles.metricNumber}>{metric.value}</span>
               <span className={styles.metricLabel}>{metric.label}</span>
-              {index < metrics.length - 1 && (
+              {index < content.metrics.length - 1 && (
                 <span className={styles.metricDivider} aria-hidden="true" />
               )}
             </div>
@@ -202,22 +202,19 @@ async function HomePageContent() {
         <div className={styles.container}>
           <div className={styles.sectionHeading}>
             <div>
-              <p className={styles.sectionEyebrow}>What we do</p>
+              <p className={styles.sectionEyebrow}>{content.services.eyebrow}</p>
               <h2 id="services-title">
-                Capabilities to keep
-                <span>programmes moving.</span>
+                {content.services.title}
+                <span>{content.services.accent}</span>
               </h2>
             </div>
-            <p className={styles.sectionIntro}>
-              Explore emergency response, procurement, logistics, and solar
-              sourcing. CSR programme delivery has its own dedicated page.
-            </p>
+            <p className={styles.sectionIntro}>{content.services.intro}</p>
           </div>
 
           <div className={styles.serviceShowcase}>
             <ServiceCardCarousel services={services} />
-            <Link className={styles.textLink} href="/services">
-              See all services <span aria-hidden="true">&rarr;</span>
+            <Link className={styles.textLink} href={content.services.linkHref}>
+              {content.services.linkLabel} <span aria-hidden="true">&rarr;</span>
             </Link>
           </div>
         </div>
@@ -231,16 +228,13 @@ async function HomePageContent() {
         <div className={styles.container}>
           <div className={styles.sectionHeading}>
             <div>
-              <p className={styles.sectionEyebrow}>Products &amp; kits</p>
+              <p className={styles.sectionEyebrow}>{content.products.eyebrow}</p>
               <h2 id="products-title">
-                Essential supplies
-                <span>for community programmes.</span>
+                {content.products.title}
+                <span>{content.products.accent}</span>
               </h2>
             </div>
-            <p className={styles.sectionIntro}>
-              Browse the product range, with tailored quantities and kits
-              available for your programme.
-            </p>
+            <p className={styles.sectionIntro}>{content.products.intro}</p>
           </div>
 
           <div className={styles.solutionGrid}>
@@ -271,8 +265,8 @@ async function HomePageContent() {
               </article>
             ))}
           </div>
-          <Link className={styles.textLink} href="/products">
-            Browse all products &amp; kits <span aria-hidden="true">&rarr;</span>
+          <Link className={styles.textLink} href={content.products.linkHref}>
+            {content.products.linkLabel} <span aria-hidden="true">&rarr;</span>
           </Link>
         </div>
       </section>
@@ -284,49 +278,37 @@ async function HomePageContent() {
       >
         <div className={`${styles.container} ${styles.aboutGrid}`}>
           <div className={styles.aboutCopy}>
-            <p className={styles.sectionEyebrow}>Why Annapurna</p>
+            <p className={styles.sectionEyebrow}>{content.about.eyebrow}</p>
             <h2 id="about-title">
-              Good intentions deserve
-              <span>great execution.</span>
+              {content.about.title}
+              <span>{content.about.accent}</span>
             </h2>
-            <p className={styles.aboutIntro}>
-              In moments that matter, dependable delivery makes all the
-              difference. We combine a nationwide network with a hands-on,
-              community-first approach.
-            </p>
+            <p className={styles.aboutIntro}>{content.about.intro}</p>
             <ul className={styles.promiseList}>
-              <li>
-                <span aria-hidden="true">01</span>
-                Nationwide network and strong infrastructure
-              </li>
-              <li>
-                <span aria-hidden="true">02</span>
-                Flexible supply mixes for different programme needs
-              </li>
-              <li>
-                <span aria-hidden="true">03</span>
-                Coordinated sourcing through last-mile delivery
-              </li>
-              <li>
-                <span aria-hidden="true">04</span>
-                An experienced, dedicated on-ground team
-              </li>
+              {content.about.promises.map((promise, index) => (
+                <li key={`${index}-${promise}`}>
+                  <span aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  {promise}
+                </li>
+              ))}
             </ul>
           </div>
 
           <div className={styles.impactFeature} id="impact">
             <div className={styles.impactImage}>
               <ImpactVideoPlayer />
-              <span className={styles.impactBadge}>Impact / India</span>
+              <span className={styles.impactBadge}>{content.about.imageBadge}</span>
             </div>
             <div className={styles.impactCaption}>
               <div>
-                <p>Local action. Lasting change.</p>
-                <h3>Impact across India</h3>
+                <p>{content.about.imageEyebrow}</p>
+                <h3>{content.about.imageTitle}</h3>
               </div>
               <Link
                 href="/impact"
-                aria-label="Explore Annapurna Enterprises impact stories"
+                aria-label={content.about.imageLinkLabel}
               >
                 <ArrowIcon />
               </Link>
@@ -338,21 +320,18 @@ async function HomePageContent() {
       <section className={styles.csrSection} aria-labelledby="csr-title">
         <div className={`${styles.container} ${styles.csrInner}`}>
           <div className={styles.csrIntro}>
-            <p className={styles.sectionEyebrow}>For CSR &amp; NGO partners</p>
+            <p className={styles.sectionEyebrow}>{content.csr.eyebrow}</p>
             <h2 id="csr-title">
-              From the first conversation
-              <span>to lasting change.</span>
+              {content.csr.title}
+              <span>{content.csr.accent}</span>
             </h2>
-            <p>
-              A collaborative, end-to-end approach to bringing your community
-              program to life.
-            </p>
-            <Link className={styles.csrButton} href="/csr-collaboration">
-              Discuss your project <ArrowIcon />
+            <p>{content.csr.description}</p>
+            <Link className={styles.csrButton} href={content.csr.buttonHref}>
+              {content.csr.buttonLabel} <ArrowIcon />
             </Link>
           </div>
           <ol className={styles.csrSteps}>
-            {csrSteps.map((step) => (
+            {content.csr.steps.map((step) => (
               <li key={step.number}>
                 <span>{step.number}</span>
                 <strong>{step.title}</strong>
@@ -374,15 +353,15 @@ async function HomePageContent() {
           >
             <div className={styles.presenceHeading}>
               <div>
-                <p className={styles.sectionEyebrow}>Our presence</p>
+                <p className={styles.sectionEyebrow}>{content.presence.eyebrow}</p>
                 <h2 id="presence-title">
-                  Close to communities.
-                  <span>Connected across India.</span>
+                  {content.presence.title}
+                  <span>{content.presence.accent}</span>
                 </h2>
               </div>
               <div className={styles.presenceStat}>
-                <strong>6</strong>
-                <span>office locations</span>
+                <strong>{content.presence.officeCount}</strong>
+                <span>{content.presence.officeLabel}</span>
               </div>
             </div>
             <IndiaPresenceMap />
@@ -393,12 +372,14 @@ async function HomePageContent() {
             aria-labelledby="testimonials-title"
           >
             <div className={styles.voiceHeading}>
-              <p className={styles.voiceEyebrow}>Partner voices</p>
+              <p className={styles.voiceEyebrow}>
+                {content.presence.testimonialEyebrow}
+              </p>
               <h2 id="testimonials-title">
-                Trusted collaborations across disaster relief and CSR.
+                {content.presence.testimonialTitle}
               </h2>
             </div>
-            <TestimonialCarousel testimonials={testimonials} />
+            <TestimonialCarousel testimonials={content.presence.testimonials} />
           </article>
         </div>
       </section>
@@ -409,20 +390,17 @@ async function HomePageContent() {
         aria-labelledby="contact-title"
       >
         <div className={`${styles.container} ${styles.contactInner}`}>
-          <p className={styles.contactEyebrow}>Your mission, moving forward</p>
+          <p className={styles.contactEyebrow}>{content.contact.eyebrow}</p>
           <h2 id="contact-title">
-            Let&apos;s deliver
-            <span>something meaningful.</span>
+            {content.contact.title}
+            <span>{content.contact.accent}</span>
           </h2>
-          <p>
-            Tell us what your community needs. We&apos;ll help you plan the
-            next step.
-          </p>
+          <p>{content.contact.description}</p>
           <Link
             className={styles.contactButton}
-            href="/contact"
+            href={content.contact.href}
           >
-            Let&apos;s talk <ArrowIcon />
+            {content.contact.buttonLabel} <ArrowIcon />
           </Link>
         </div>
       </section>
@@ -430,7 +408,24 @@ async function HomePageContent() {
   );
 }
 
-export default function HomePage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getHomeCmsContent();
+  return {
+    title: content.seo.title,
+    description: content.seo.description,
+    openGraph: {
+      title: content.seo.title,
+      description: content.seo.description,
+      url: SITE_URL,
+      siteName: "Annapurna Enterprises",
+      type: "website",
+      images: [{ url: content.slides[0].image, alt: content.slides[0].alt }],
+    },
+  };
+}
+
+export default async function HomePage() {
+  const content = await getHomeCmsContent();
   return (
     <>
       <JsonLd
@@ -439,8 +434,8 @@ export default function HomePage() {
           "@type": "WebPage",
           "@id": `${SITE_URL}/#webpage`,
           url: SITE_URL,
-          name: HOME_TITLE,
-          description: HOME_DESCRIPTION,
+          name: content.seo.title,
+          description: content.seo.description,
           isPartOf: {
             "@id": `${SITE_URL}/#website`,
           },

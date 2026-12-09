@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { AdminRole } from "@prisma/client";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -10,6 +11,7 @@ const sessionLifetimeSeconds = 60 * 60 * 8;
 const sessionPayloadSchema = z.object({
   sub: z.string().min(1),
   exp: z.number().int(),
+  ver: z.number().int().nonnegative(),
 });
 
 function getSessionSecret() {
@@ -56,10 +58,13 @@ function readSession(token: string) {
   return parsed.data;
 }
 
-export async function createAdminSession(userId: string) {
+export async function createAdminSession(
+  userId: string,
+  sessionVersion: number,
+) {
   const expiresAt = Math.floor(Date.now() / 1000) + sessionLifetimeSeconds;
   const payload = Buffer.from(
-    JSON.stringify({ sub: userId, exp: expiresAt }),
+    JSON.stringify({ sub: userId, exp: expiresAt, ver: sessionVersion }),
   ).toString("base64url");
   const token = `${payload}.${sign(payload)}`;
 
@@ -88,15 +93,35 @@ export async function getAdminUser() {
   }
 
   return prisma.adminUser.findUnique({
-    where: { id: session.sub, role: "SUPERADMIN" },
+    where: {
+      id: session.sub,
+      sessionVersion: session.ver,
+      isActive: true,
+    },
     select: { id: true, email: true, role: true },
   });
 }
 
-export async function requireSuperadmin() {
+export async function requireRole(roles: readonly AdminRole[]) {
   const admin = await getAdminUser();
-  if (!admin) {
+  if (!admin || !roles.includes(admin.role)) {
     redirect("/admin/login");
   }
   return admin;
+}
+
+export async function requireAdmin() {
+  return requireRole(["SUPERADMIN", "ADMIN", "EDITOR"]);
+}
+
+export async function requireContentEditor() {
+  return requireRole(["SUPERADMIN", "ADMIN", "EDITOR"]);
+}
+
+export async function requireInquiryManager() {
+  return requireRole(["SUPERADMIN", "ADMIN"]);
+}
+
+export async function requireSuperadmin() {
+  return requireRole(["SUPERADMIN"]);
 }

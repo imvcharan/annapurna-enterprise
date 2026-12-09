@@ -1,133 +1,643 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { logoutAdmin, updateInquiryStatus } from "./actions";
-import SiteContentEditor from "@/components/admin/site-content-editor";
-import { requireSuperadmin } from "@/lib/admin-session";
+import { logoutAdmin } from "./actions";
+import AdminNotifications from "@/components/admin/admin-notifications";
+import AdminTeamPanel, {
+  type AdminMember,
+} from "@/components/admin/admin-team-panel";
+import DashboardChart, {
+  type InquiryTrendPoint,
+} from "@/components/admin/dashboard-chart";
+import InquiryTable, {
+  type AdminInquiry,
+} from "@/components/admin/inquiry-table";
+import JsonDocumentEditor, {
+  type CmsPageEditorData,
+} from "@/components/admin/json-document-editor";
+import MediaLibrary, {
+  type MediaAssetItem,
+} from "@/components/admin/media-library";
+import OwnPasswordForm from "@/components/admin/own-password-form";
+import { requireAdmin } from "@/lib/admin-session";
+import { getHomeCmsContentForAdmin } from "@/lib/home-cms";
+import { getSitePageForAdmin } from "@/lib/site-cms";
 import { prisma } from "@/lib/prisma";
-import { defaultSiteContent, getSiteContent } from "@/lib/site-content";
+import { sitePages } from "@/lib/site-pages";
 import styles from "./admin.module.css";
 
-export default function AdminPage() {
+type StatusCounts = {
+  NEW: number;
+  IN_PROGRESS: number;
+  RESOLVED: number;
+};
+
+function MetricCard({
+  label,
+  value,
+  detail,
+  tone,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  tone: "mint" | "blue" | "amber" | "violet";
+}) {
   return (
-    <Suspense
-      fallback={<main className={styles.page}>Loading admin dashboard...</main>}
-    >
-      <AdminDashboard />
-    </Suspense>
+    <article className={styles.metricCard}>
+      <div className={styles.metricCardTop}>
+        <span>{label}</span>
+        <span className={styles.metricGlyph} data-tone={tone} aria-hidden="true">
+          {tone === "mint" ? "↗" : tone === "blue" ? "◷" : tone === "amber" ? "✓" : "✦"}
+        </span>
+      </div>
+      <strong>{value}</strong>
+      <p>{detail}</p>
+    </article>
   );
 }
 
+function actionLabel(action: string) {
+  const labels: Record<string, string> = {
+    "auth.login": "Signed in",
+    "auth.password.change": "Changed account password",
+    "auth.password.reset": "Reset account password",
+    "content.update": "Updated homepage hero",
+    "content.homepage.update": "Published homepage content",
+    "content.page.update": "Published a site page",
+    "inquiry.status.update": "Updated inquiry status",
+    "media.upload": "Uploaded an image",
+    "admin.invite.create": "Invited an admin",
+    "admin.invite.delivery_failed": "Invitation delivery failed",
+    "admin.role.update": "Changed an admin role",
+    "admin.account.deactivate": "Deactivated an admin account",
+  };
+  return labels[action] ?? "Admin activity";
+}
+
+function formatDay(date: Date) {
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
 async function AdminDashboard() {
-  const admin = await requireSuperadmin();
-  const [inquiries, siteContent] = await Promise.all([
-    prisma.inquiry.findMany({
+  const admin = await requireAdmin();
+  const canManageInquiries = admin.role !== "EDITOR";
+  const isSuperadmin = admin.role === "SUPERADMIN";
+  const now = new Date();
+  const trendStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 13),
+  );
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const activityStart = new Date(
+    now.getTime() - 30 * 24 * 60 * 60 * 1000,
+  );
+
+  const [
+    inquiryCounts,
+    totalInquiries,
+    submittedThisMonth,
+    trendRows,
+    inquiryRows,
+    pageContent,
+    homeContent,
+    totalMediaAssets,
+    mediaRows,
+    memberRows,
+    activityRows,
+  ] = await Promise.all([
+    canManageInquiries
+      ? prisma.inquiry.groupBy({
+          by: ["status"],
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+    canManageInquiries
+      ? prisma.inquiry.count()
+      : Promise.resolve(0),
+    canManageInquiries
+      ? prisma.inquiry.count({
+          where: {
+            createdAt: { gte: monthStart },
+          },
+        })
+      : Promise.resolve(0),
+    canManageInquiries
+      ? prisma.inquiry.findMany({
+          where: { createdAt: { gte: trendStart } },
+          select: { createdAt: true },
+        })
+      : Promise.resolve([]),
+    canManageInquiries
+      ? prisma.inquiry.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 100,
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            subject: true,
+            details: true,
+            message: true,
+            type: true,
+            status: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    Promise.all(
+      Object.entries(sitePages).map(async ([slug, fallback]) => {
+        const page = await getSitePageForAdmin(slug);
+        if (!page) {
+          return null;
+        }
+        return {
+          slug,
+          label: `${fallback.eyebrow} · /${slug}`,
+          initialJson: JSON.stringify(page.content),
+          updatedAt: page.updatedAt?.toISOString() ?? null,
+          customized: page.isCustomized,
+        };
+      }),
+    ),
+    getHomeCmsContentForAdmin(),
+    prisma.mediaAsset.count(),
+    prisma.mediaAsset.findMany({
       orderBy: { createdAt: "desc" },
-      take: 100,
+      take: 30,
       select: {
         id: true,
-        name: true,
-        email: true,
-        phone: true,
-        subject: true,
-        details: true,
-        message: true,
-        type: true,
-        status: true,
+        filename: true,
+        originalName: true,
+        contentType: true,
+        sizeBytes: true,
         createdAt: true,
       },
     }),
-    getSiteContent(),
+    isSuperadmin
+      ? prisma.adminUser.findMany({
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            isActive: true,
+            lastLoginAt: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    prisma.adminAuditLog.findMany({
+      where: {
+        createdAt: { gte: activityStart },
+        ...(isSuperadmin ? {} : { entity: { in: ["site-page", "homepage", "media"] } }),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        action: true,
+        entity: true,
+        createdAt: true,
+        actor: { select: { email: true } },
+      },
+    }),
   ]);
-  const content = siteContent ?? defaultSiteContent;
+
+  const counts: StatusCounts = {
+    NEW: inquiryCounts.find((row) => row.status === "NEW")?._count._all ?? 0,
+    IN_PROGRESS:
+      inquiryCounts.find((row) => row.status === "IN_PROGRESS")?._count._all ??
+      0,
+    RESOLVED:
+      inquiryCounts.find((row) => row.status === "RESOLVED")?._count._all ?? 0,
+  };
+  const trendMap = new Map<string, number>();
+  for (const inquiry of trendRows) {
+    const key = inquiry.createdAt.toISOString().slice(0, 10);
+    trendMap.set(key, (trendMap.get(key) ?? 0) + 1);
+  }
+  const trend: InquiryTrendPoint[] = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date(trendStart.getTime() + index * 24 * 60 * 60 * 1000);
+    const key = date.toISOString().slice(0, 10);
+    return { label: formatDay(date), count: trendMap.get(key) ?? 0 };
+  });
+  const resolvedRate =
+    totalInquiries > 0
+      ? `${Math.round((counts.RESOLVED / totalInquiries) * 100)}%`
+      : "0%";
+  const weekday = now
+    .toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
+    .toUpperCase();
+
+  const editors: CmsPageEditorData[] = [
+    {
+      slug: "homepage",
+      label: "Homepage · /",
+      initialJson: JSON.stringify(homeContent.content),
+      updatedAt: homeContent.updatedAt?.toISOString() ?? null,
+      customized: homeContent.customized,
+    },
+    ...pageContent.filter(
+      (page): page is NonNullable<typeof page> => page !== null,
+    ),
+  ];
+  const inquiries: AdminInquiry[] = inquiryRows.map((inquiry) => ({
+    ...inquiry,
+    createdAt: inquiry.createdAt.toISOString(),
+  }));
+  const media: MediaAssetItem[] = mediaRows.map((asset) => ({
+    ...asset,
+    createdAt: asset.createdAt.toISOString(),
+  }));
+  const members: AdminMember[] = memberRows.map((member) => ({
+    ...member,
+    createdAt: member.createdAt.toISOString(),
+    lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
+  }));
 
   return (
-    <main className={styles.page}>
+    <main className={styles.adminPage}>
       <div className={styles.shell}>
-        <header className={styles.header}>
-          <div>
-            <h1>Website admin</h1>
-            <p>Signed in as {admin.email}</p>
-          </div>
-          <div className={styles.headerActions}>
-            <Link href="/">View website</Link>
-            <form action={logoutAdmin}>
-              <button type="submit">Sign out</button>
-            </form>
-          </div>
-        </header>
+        <aside className={styles.sidebar}>
+          <Link className={styles.brand} href="/admin" aria-label="Annapurna admin home">
+            <span className={styles.brandMark}>A</span>
+            <span>
+              Annapurna
+              <small>CONTROL CENTER</small>
+            </span>
+          </Link>
 
-        <section className={styles.panel}>
-          <h2>Homepage content</h2>
-          <SiteContentEditor content={content} />
-        </section>
+          <div className={styles.workspaceSwitcher}>
+            <span className={styles.workspaceMark}>AE</span>
+            <span>
+              <strong>Enterprise site</strong>
+              <small>Workspace</small>
+            </span>
+            <span className={styles.chevron} aria-hidden="true">⌄</span>
+          </div>
 
-        <section className={styles.panel}>
-          <h2>Inquiries ({inquiries.length})</h2>
-          {inquiries.length === 0 ? (
-            <p>No inquiries received yet.</p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Received</th>
-                    <th>Contact</th>
-                    <th>Request</th>
-                    <th>Message</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inquiries.map((inquiry) => (
-                    <tr key={inquiry.id}>
-                      <td>
-                        {inquiry.createdAt.toLocaleDateString()}
-                        <br />
-                        {inquiry.type === "QUOTE" ? "Quote" : "General"}
-                      </td>
-                      <td>
-                        <strong>{inquiry.name}</strong>
-                        <br />
-                        <a href={`mailto:${inquiry.email}`}>{inquiry.email}</a>
-                        {inquiry.phone && (
-                          <>
-                            <br />
-                            {inquiry.phone}
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        <strong>{inquiry.subject}</strong>
-                        {inquiry.details && (
-                          <>
-                            <br />
-                            {inquiry.details}
-                          </>
-                        )}
-                      </td>
-                      <td>{inquiry.message}</td>
-                      <td>
-                        <form
-                          action={updateInquiryStatus}
-                          className={styles.statusForm}
-                        >
-                          <input name="id" type="hidden" value={inquiry.id} />
-                          <select defaultValue={inquiry.status} name="status">
-                            <option value="NEW">New</option>
-                            <option value="IN_PROGRESS">In progress</option>
-                            <option value="RESOLVED">Resolved</option>
-                          </select>
-                          <button type="submit">Save</button>
-                        </form>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <nav aria-label="Admin navigation" className={styles.sideNav}>
+            <p className={styles.navCaption}>Workspace</p>
+            <a className={styles.navLink} href="#overview">
+              <span aria-hidden="true">▦</span> Overview
+            </a>
+            {canManageInquiries && (
+              <a className={styles.navLink} href="#inquiries">
+                <span aria-hidden="true">✉</span> Inquiries
+                {counts.NEW > 0 && (
+                  <span className={styles.navCount}>{counts.NEW}</span>
+                )}
+              </a>
+            )}
+            <a className={styles.navLink} href="#site-content">
+              <span aria-hidden="true">▤</span> Site content
+            </a>
+            <a className={styles.navLink} href="#media">
+              <span aria-hidden="true">▧</span> Media library
+            </a>
+            <a className={styles.navLink} href="#activity">
+              <span aria-hidden="true">◷</span> Activity
+            </a>
+            {isSuperadmin && (
+              <a className={styles.navLink} href="#team">
+                <span aria-hidden="true">♙</span> Team access
+              </a>
+            )}
+            <p className={styles.navCaption}>Account</p>
+            <a className={styles.navLink} href="#security">
+              <span aria-hidden="true">⚙</span> Security
+            </a>
+          </nav>
+
+          <div className={styles.sidebarBottom}>
+            <span className={styles.connectionStatus}>
+              <span aria-hidden="true" />
+              Connected
+            </span>
+            <small>{admin.email}</small>
+          </div>
+        </aside>
+
+        <div className={styles.mainColumn}>
+          <header className={styles.topbar}>
+            <div className={styles.topbarContext}>
+              <span className={styles.breadcrumb}>Workspace</span>
+              <span aria-hidden="true">/</span>
+              <strong>Overview</strong>
             </div>
-          )}
-        </section>
+            <div className={styles.topbarActions}>
+              <span className={styles.liveIndicator}>
+                <span aria-hidden="true" />
+                Live data
+              </span>
+              <Link className={styles.viewSiteButton} href="/">
+                View website <span aria-hidden="true">↗</span>
+              </Link>
+              <form action={logoutAdmin}>
+                <button className={styles.signOutButton} type="submit">
+                  Sign out
+                </button>
+              </form>
+              <span className={styles.avatar} title={admin.email}>
+                {admin.email.slice(0, 1).toUpperCase()}
+              </span>
+            </div>
+          </header>
+
+          <div className={styles.dashboardContent}>
+            <section className={styles.pageIntro} id="overview">
+              <div>
+                <p className={styles.pageKicker}>{weekday} · WEBSITE OPERATIONS</p>
+                <h1>Good to see you, {admin.email.split("@")[0]}.</h1>
+                <p>
+                  Your content, conversations, and site operations — all in one
+                  place.
+                </p>
+              </div>
+              <span className={styles.rolePill}>{admin.role}</span>
+            </section>
+
+            {canManageInquiries && (
+              <AdminNotifications initialSince={now.toISOString()} />
+            )}
+
+            <section className={styles.metricGrid} aria-label="Dashboard metrics">
+              {canManageInquiries ? (
+                <>
+                  <MetricCard
+                    detail="All-time website submissions"
+                    label="Total inquiries"
+                    tone="mint"
+                    value={String(totalInquiries)}
+                  />
+                  <MetricCard
+                    detail="All submissions created this month"
+                    label="Received this month"
+                    tone="blue"
+                    value={String(submittedThisMonth)}
+                  />
+                  <MetricCard
+                    detail="Awaiting follow-up"
+                    label="In progress"
+                    tone="amber"
+                    value={String(counts.IN_PROGRESS)}
+                  />
+                  <MetricCard
+                    detail={`${counts.RESOLVED} resolved of ${totalInquiries} total`}
+                    label="Resolution rate"
+                    tone="violet"
+                    value={resolvedRate}
+                  />
+                </>
+              ) : (
+                <>
+                  <MetricCard
+                    detail="Built-in routes available to edit"
+                    label="CMS pages"
+                    tone="mint"
+                    value={String(editors.length)}
+                  />
+                  <MetricCard
+                    detail="Tracked uploads"
+                    label="Media assets"
+                    tone="blue"
+                    value={String(totalMediaAssets)}
+                  />
+                  <MetricCard
+                    detail="Most recent tracked changes"
+                    label="Activity entries"
+                    tone="amber"
+                    value={String(activityRows.length)}
+                  />
+                </>
+              )}
+            </section>
+
+            <section className={styles.overviewGrid}>
+              <article className={`${styles.panel} ${styles.chartPanel}`}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>PERFORMANCE</p>
+                    <h2>Inquiry activity</h2>
+                  </div>
+                  <span className={styles.periodLabel}>Last 14 days</span>
+                </div>
+                {canManageInquiries ? (
+                  <DashboardChart points={trend} />
+                ) : (
+                  <p className={styles.restrictedNote}>
+                    Inquiry analytics are limited to Admin and Superadmin roles.
+                  </p>
+                )}
+              </article>
+
+              <article className={`${styles.panel} ${styles.queuePanel}`}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>WORK QUEUE</p>
+                    <h2>Inquiry status</h2>
+                  </div>
+                  {canManageInquiries && (
+                    <a className={styles.inlineLink} href="#inquiries">
+                      Manage <span aria-hidden="true">→</span>
+                    </a>
+                  )}
+                </div>
+                {canManageInquiries ? (
+                  <div className={styles.queueList}>
+                    <div>
+                      <span className={styles.queueDot} data-status="new" />
+                      <span>New</span>
+                      <strong>{counts.NEW}</strong>
+                    </div>
+                    <div>
+                      <span className={styles.queueDot} data-status="progress" />
+                      <span>In progress</span>
+                      <strong>{counts.IN_PROGRESS}</strong>
+                    </div>
+                    <div>
+                      <span className={styles.queueDot} data-status="resolved" />
+                      <span>Resolved</span>
+                      <strong>{counts.RESOLVED}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className={styles.restrictedNote}>
+                    Your Editor role has access to content management only.
+                  </p>
+                )}
+                <div className={styles.queueFootnote}>
+                  <span aria-hidden="true">i</span>
+                  Metrics use submitted inquiries, not estimated traffic.
+                </div>
+              </article>
+            </section>
+
+            {canManageInquiries && (
+              <section className={styles.panel} id="inquiries">
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>CUSTOMER MESSAGES</p>
+                    <h2>Inquiries <span className={styles.headingCount}>{totalInquiries}</span></h2>
+                    <p className={styles.panelDescription}>
+                      Review requests, contact the sender, and update follow-up
+                      status.
+                    </p>
+                  </div>
+                  <a className={styles.inlineLink} href="mailto:annapurnaenterprises1965@gmail.com">
+                    Open team inbox <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+                <InquiryTable inquiries={inquiries} />
+              </section>
+            )}
+
+            <section className={styles.panel} id="site-content">
+              <div className={styles.panelHeading}>
+                <div>
+                  <p className={styles.panelEyebrow}>CONTENT STUDIO</p>
+                  <h2>Manage your website</h2>
+                  <p className={styles.panelDescription}>
+                    Edit page copy, section order, cards, links, images, and SEO.
+                    Saving publishes immediately.
+                  </p>
+                </div>
+                <span className={styles.publishedCount}>
+                  {editors.length} pages
+                </span>
+              </div>
+              <JsonDocumentEditor pages={editors} />
+            </section>
+
+            <section className={styles.panel} id="media">
+              <div className={styles.panelHeading}>
+                <div>
+                  <p className={styles.panelEyebrow}>ASSET MANAGEMENT</p>
+                  <h2>Media library</h2>
+                  <p className={styles.panelDescription}>
+                    Upload images, then copy their public path into a page image
+                    field.
+                  </p>
+                </div>
+              </div>
+              <MediaLibrary initialAssets={media} />
+            </section>
+
+            {isSuperadmin && (
+              <section className={styles.panel} id="team">
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>ACCESS CONTROL</p>
+                    <h2>Team and roles</h2>
+                    <p className={styles.panelDescription}>
+                      Grant only the access each teammate needs. Role changes
+                      take effect on their next request.
+                    </p>
+                  </div>
+                </div>
+                <AdminTeamPanel
+                  currentAdminId={admin.id}
+                  members={members}
+                />
+              </section>
+            )}
+
+            <section className={styles.overviewGrid} id="activity">
+              <article className={`${styles.panel} ${styles.activityPanel}`}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>AUDIT TRAIL</p>
+                    <h2>Recent activity</h2>
+                  </div>
+                </div>
+                {activityRows.length === 0 ? (
+                  <p className={styles.emptyState}>
+                    Admin changes will appear here as they happen.
+                  </p>
+                ) : (
+                  <ul className={styles.activityList}>
+                    {activityRows.map((activity) => (
+                      <li key={activity.id}>
+                        <span className={styles.activityIcon} aria-hidden="true">
+                          ✓
+                        </span>
+                        <span>
+                          <strong>{actionLabel(activity.action)}</strong>
+                          <small>
+                            {activity.actor?.email ?? "Former admin"} ·{" "}
+                            {activity.entity}
+                          </small>
+                        </span>
+                        <time dateTime={activity.createdAt.toISOString()}>
+                          {activity.createdAt.toLocaleDateString("en-IN")}
+                        </time>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+
+              {isSuperadmin && (
+                <article className={`${styles.panel} ${styles.securityPanel}`} id="security">
+                  <div className={styles.panelHeading}>
+                    <div>
+                      <p className={styles.panelEyebrow}>ACCOUNT SECURITY</p>
+                      <h2>Change your password</h2>
+                    </div>
+                  </div>
+                  <p className={styles.panelDescription}>
+                    Use a unique password. All active sessions are revoked when
+                    you change it.
+                  </p>
+                  <OwnPasswordForm />
+                </article>
+              )}
+            </section>
+
+            {!isSuperadmin && (
+              <section className={styles.panel} id="security">
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>ACCOUNT SECURITY</p>
+                    <h2>Change your password</h2>
+                  </div>
+                </div>
+                <p className={styles.panelDescription}>
+                  Use a unique password. All active sessions are revoked when
+                  you change it.
+                </p>
+                <OwnPasswordForm />
+              </section>
+            )}
+
+            <footer className={styles.dashboardFooter}>
+              <span>ANNA/ADMIN · {now.getUTCFullYear()}</span>
+              <span>Workspace secured · signed in as {admin.email}</span>
+            </footer>
+          </div>
+        </div>
       </div>
     </main>
+  );
+}
+
+function DashboardFallback() {
+  return (
+    <main className={styles.adminLoading}>
+      <div className={styles.loadingMark}>A</div>
+      <p>Loading secure admin workspace…</p>
+    </main>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<DashboardFallback />}>
+      <AdminDashboard />
+    </Suspense>
   );
 }

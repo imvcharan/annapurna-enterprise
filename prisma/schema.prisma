@@ -10,6 +10,13 @@ datasource db {
 
 enum AdminRole {
   SUPERADMIN
+  ADMIN
+  EDITOR
+}
+
+enum AdminTokenPurpose {
+  PASSWORD_RESET
+  INVITATION
 }
 
 enum InquiryStatus {
@@ -24,12 +31,33 @@ enum InquiryType {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  role         AdminRole @default(SUPERADMIN)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String             @id @default(cuid())
+  email          String             @unique
+  passwordHash   String
+  role           AdminRole          @default(SUPERADMIN)
+  isActive       Boolean            @default(true)
+  sessionVersion Int                @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  accessTokens   AdminAccessToken[]
+  documents      CmsDocument[]
+  auditLogs      AdminAuditLog[]
+  mediaAssets    MediaAsset[]
+}
+
+model AdminAccessToken {
+  id          String            @id @default(cuid())
+  adminUserId String
+  tokenHash   String            @unique
+  purpose     AdminTokenPurpose
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime          @default(now())
+  adminUser   AdminUser         @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, purpose, createdAt])
+  @@index([expiresAt])
 }
 
 model Inquiry {
@@ -56,4 +84,42 @@ model SiteContent {
   heroTitleAccent String
   heroDescription String
   updatedAt       DateTime @updatedAt
+}
+
+model CmsDocument {
+  key         String     @id
+  content     Json
+  updatedAt   DateTime   @updatedAt
+  updatedById String?
+  updatedBy   AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById, updatedAt])
+}
+
+model AdminAuditLog {
+  id        String     @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime   @default(now())
+  actor     AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model MediaAsset {
+  id           String    @id @default(cuid())
+  filename     String    @unique
+  originalName String
+  contentType  String
+  sizeBytes    Int
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  uploadedBy   AdminUser @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
 }
