@@ -1,12 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import {
-  deleteInquiry,
-  updateInquiry,
-  updateInquiryStatus,
-} from "@/app/admin/actions";
+import { useActionState } from "react";
+import { useCallback, useState } from "react";
+import { deleteInquiry } from "@/app/admin/actions";
 import type { FormState } from "@/lib/form-state";
 import styles from "@/app/admin/admin.module.css";
 
@@ -23,144 +20,27 @@ export type AdminInquiry = {
   createdAt: string;
 };
 
-function InquiryStatusForm({ inquiry }: { inquiry: AdminInquiry }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    updateInquiryStatus,
-    {},
-  );
-
-  return (
-    <form action={formAction} className={styles.statusForm}>
-      <input name="id" type="hidden" value={inquiry.id} />
-      <select
-        aria-label={`Status for ${inquiry.name}'s inquiry`}
-        defaultValue={inquiry.status}
-        name="status"
-      >
-        <option value="NEW">New</option>
-        <option value="IN_PROGRESS">In progress</option>
-        <option value="RESOLVED">Resolved</option>
-      </select>
-      <button disabled={pending} type="submit">
-        {pending ? "Saving" : "Update"}
-      </button>
-      {state.error && (
-        <span className={styles.inlineError} role="alert">
-          {state.error}
-        </span>
-      )}
-      {state.success && (
-        <span className={styles.inlineSuccess} role="status">
-          {state.success}
-        </span>
-      )}
-    </form>
-  );
-}
-
-function InquiryEditForm({
+function InquiryDeleteForm({
   inquiry,
-  onCancel,
+  onDeleteStart,
+  onDeleteSuccess,
 }: {
   inquiry: AdminInquiry;
-  onCancel: () => void;
+  onDeleteStart: () => void;
+  onDeleteSuccess: (message: string) => void;
 }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    updateInquiry,
-    {},
+  const deleteAction = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await deleteInquiry(previousState, formData);
+      if (result.success) {
+        onDeleteSuccess(result.success);
+      }
+      return result;
+    },
+    [onDeleteSuccess],
   );
-
-  return (
-    <form action={formAction} className={styles.inquiryEditForm}>
-      <input name="id" type="hidden" value={inquiry.id} />
-      <div className={styles.inquiryEditGrid}>
-        <label className={styles.jsonField}>
-          <span>Name</span>
-          <input defaultValue={inquiry.name} maxLength={160} name="name" required />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Email</span>
-          <input
-            defaultValue={inquiry.email}
-            maxLength={254}
-            name="email"
-            required
-            type="email"
-          />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Phone</span>
-          <input defaultValue={inquiry.phone ?? ""} maxLength={80} name="phone" />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Request type</span>
-          <select defaultValue={inquiry.type} name="type">
-            <option value="GENERAL">General</option>
-            <option value="QUOTE">Product quote</option>
-          </select>
-        </label>
-        <label className={styles.jsonField}>
-          <span>Subject</span>
-          <input
-            defaultValue={inquiry.subject}
-            maxLength={180}
-            name="subject"
-            required
-          />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Product or program details</span>
-          <input defaultValue={inquiry.details ?? ""} maxLength={500} name="details" />
-        </label>
-        <label className={`${styles.jsonField} ${styles.inquiryEditWide}`}>
-          <span>Message</span>
-          <textarea
-            defaultValue={inquiry.message}
-            maxLength={10_000}
-            name="message"
-            required
-            rows={5}
-          />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Follow-up status</span>
-          <select defaultValue={inquiry.status} name="status">
-            <option value="NEW">New</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="RESOLVED">Resolved</option>
-          </select>
-        </label>
-      </div>
-      {state.error && (
-        <p className={styles.error} role="alert">
-          {state.error}
-        </p>
-      )}
-      {state.success && (
-        <p className={styles.success} role="status">
-          {state.success}
-        </p>
-      )}
-      <div className={styles.editorFooterActions}>
-        <button disabled={pending} type="submit">
-          {pending ? "Saving…" : "Save inquiry"}
-        </button>
-        <button
-          className={styles.secondaryButton}
-          disabled={pending}
-          onClick={onCancel}
-          type="button"
-        >
-          Close editor
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function InquiryDeleteForm({ inquiry }: { inquiry: AdminInquiry }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    deleteInquiry,
+    deleteAction,
     {},
   );
 
@@ -175,6 +55,8 @@ function InquiryDeleteForm({ inquiry }: { inquiry: AdminInquiry }) {
           )
         ) {
           event.preventDefault();
+        } else {
+          onDeleteStart();
         }
       }}
     >
@@ -185,11 +67,6 @@ function InquiryDeleteForm({ inquiry }: { inquiry: AdminInquiry }) {
       {state.error && (
         <small className={styles.error} role="alert">
           {state.error}
-        </small>
-      )}
-      {state.success && (
-        <small className={styles.success} role="status">
-          {state.success}
         </small>
       )}
     </form>
@@ -210,6 +87,76 @@ function inquiryPageHref(
   return `/admin?${params}`;
 }
 
+function InquiryRow({
+  inquiry,
+  onDeleteStart,
+  onDeleteSuccess,
+}: {
+  inquiry: AdminInquiry;
+  onDeleteStart: () => void;
+  onDeleteSuccess: (message: string) => void;
+}) {
+  const statusLabel =
+    inquiry.status === "IN_PROGRESS"
+      ? "In progress"
+      : inquiry.status === "NEW"
+        ? "New"
+        : "Resolved";
+
+  return (
+    <article className={styles.inquiryRow} role="row">
+      <div className={styles.inquiryCell} data-label="Contact" role="cell">
+        <strong>{inquiry.name}</strong>
+        <a href={`mailto:${inquiry.email}`}>{inquiry.email}</a>
+        {inquiry.phone && <a href={`tel:${inquiry.phone}`}>{inquiry.phone}</a>}
+      </div>
+      <div className={styles.inquiryCell} data-label="Request" role="cell">
+        <span
+          className={styles.typeBadge}
+          data-type={inquiry.type.toLowerCase()}
+        >
+          {inquiry.type === "QUOTE" ? "Product quote" : "General"}
+        </span>
+        <strong>{inquiry.subject}</strong>
+        {inquiry.details && <span>{inquiry.details}</span>}
+      </div>
+      <div
+        className={`${styles.inquiryCell} ${styles.inquiryMessageCell}`}
+        data-label="Message"
+        role="cell"
+      >
+        <details className={styles.inquiryMessage}>
+          <summary>Read full message</summary>
+          <p>{inquiry.message}</p>
+        </details>
+      </div>
+      <div className={styles.inquiryCell} data-label="Received" role="cell">
+        <time dateTime={inquiry.createdAt}>
+          {new Date(inquiry.createdAt).toLocaleString("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+        </time>
+      </div>
+      <div className={styles.inquiryCell} data-label="Status" role="cell">
+        <span
+          className={styles.statusBadge}
+          data-status={inquiry.status.toLowerCase()}
+        >
+          {statusLabel}
+        </span>
+      </div>
+      <div className={styles.inquiryCell} data-label="Actions" role="cell">
+        <InquiryDeleteForm
+          inquiry={inquiry}
+          onDeleteStart={onDeleteStart}
+          onDeleteSuccess={onDeleteSuccess}
+        />
+      </div>
+    </article>
+  );
+}
+
 export default function InquiryTable({
   inquiries,
   searchTerm,
@@ -225,8 +172,15 @@ export default function InquiryTable({
   pageCount: number;
   totalCount: number;
 }) {
+  const [deleteSuccess, setDeleteSuccess] = useState("");
+
   return (
     <div>
+      {deleteSuccess && (
+        <p className={styles.success} role="status">
+          {deleteSuccess}
+        </p>
+      )}
       <form action="/admin" className={styles.tableTools} method="get">
         <input name="view" type="hidden" value="inquiries" />
         <input name="inquiryPage" type="hidden" value="1" />
@@ -273,24 +227,31 @@ export default function InquiryTable({
             : "No inquiries are available on this page."}
         </p>
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Contact</th>
-                <th scope="col">Request</th>
-                <th scope="col">Message</th>
-                <th scope="col">Received</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inquiries.map((inquiry) => (
-                <InquiryTableRow inquiry={inquiry} key={inquiry.id} />
-              ))}
-            </tbody>
-          </table>
+        <div
+          aria-label="Website inquiries"
+          className={styles.inquiryList}
+          role="table"
+        >
+          <div role="rowgroup">
+            <div className={styles.inquiryHeader} role="row">
+              <span role="columnheader">Contact</span>
+              <span role="columnheader">Request</span>
+              <span role="columnheader">Message</span>
+              <span role="columnheader">Received</span>
+              <span role="columnheader">Status</span>
+              <span role="columnheader">Actions</span>
+            </div>
+          </div>
+          <div className={styles.inquiryRows} role="rowgroup">
+            {inquiries.map((inquiry) => (
+              <InquiryRow
+                inquiry={inquiry}
+                key={inquiry.id}
+                onDeleteStart={() => setDeleteSuccess("")}
+                onDeleteSuccess={setDeleteSuccess}
+              />
+            ))}
+          </div>
         </div>
       )}
       {pageCount > 1 && (
@@ -315,66 +276,5 @@ export default function InquiryTable({
         </nav>
       )}
     </div>
-  );
-}
-
-function InquiryTableRow({ inquiry }: { inquiry: AdminInquiry }) {
-  const [editing, setEditing] = useState(false);
-
-  return (
-    <>
-      <tr>
-        <td>
-          <strong>{inquiry.name}</strong>
-          <a href={`mailto:${inquiry.email}`}>{inquiry.email}</a>
-          {inquiry.phone && <a href={`tel:${inquiry.phone}`}>{inquiry.phone}</a>}
-        </td>
-        <td>
-          <span
-            className={styles.typeBadge}
-            data-type={inquiry.type.toLowerCase()}
-          >
-            {inquiry.type === "QUOTE" ? "Product quote" : "General"}
-          </span>
-          <strong>{inquiry.subject}</strong>
-          {inquiry.details && <span>{inquiry.details}</span>}
-        </td>
-        <td className={styles.messageCell}>{inquiry.message}</td>
-        <td>
-          <time dateTime={inquiry.createdAt}>
-            {new Date(inquiry.createdAt).toLocaleString("en-IN", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </time>
-        </td>
-        <td>
-          <InquiryStatusForm inquiry={inquiry} />
-        </td>
-        <td>
-          <div className={styles.inquiryRowActions}>
-            <button
-              aria-expanded={editing}
-              className={styles.textButton}
-              onClick={() => setEditing((current) => !current)}
-              type="button"
-            >
-              {editing ? "Close" : "Edit"}
-            </button>
-            <InquiryDeleteForm inquiry={inquiry} />
-          </div>
-        </td>
-      </tr>
-      {editing && (
-        <tr>
-          <td className={styles.inquiryEditorCell} colSpan={6}>
-            <InquiryEditForm
-              inquiry={inquiry}
-              onCancel={() => setEditing(false)}
-            />
-          </td>
-        </tr>
-      )}
-    </>
   );
 }

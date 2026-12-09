@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import Link from "next/link";
 import {
@@ -66,6 +66,24 @@ function labelFor(value: string) {
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[-_]/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function arrayItemLabel(value: JsonValue, index: number, path: string[]) {
+  const collection = labelFor(path[path.length - 1] ?? "Item");
+  const base = `${collection} ${index + 1}`;
+  if (isJsonObject(value)) {
+    const identity = ["title", "name", "heading", "label", "eyebrow", "slug"]
+      .map((key) => value[key])
+      .find((item): item is string => typeof item === "string" && Boolean(item.trim()));
+    return identity ? `${base} · ${identity.trim()}` : base;
+  }
+  if (typeof value === "string" && value.trim()) {
+    return `${base} · ${value.trim().slice(0, 48)}`;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return `${base} · ${value}`;
+  }
+  return base;
 }
 
 function valueAtPath(root: JsonValue, path: string[]): JsonValue | undefined {
@@ -159,8 +177,10 @@ function newArrayEntry(
 
 function CmsPageForm({
   page,
+  onBack,
 }: {
   page: CmsPageEditorData;
+  onBack: () => void;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveCmsPage,
@@ -169,9 +189,88 @@ function CmsPageForm({
   const [content, setContent] = useState<JsonValue>(() =>
     parseJson(page.initialJson),
   );
+  const [savedJson, setSavedJson] = useState(() =>
+    JSON.stringify(parseJson(page.initialJson)),
+  );
   const [resetDone, setResetDone] = useState(false);
+  const submittedJson = useRef<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const confirmedNavigation = useRef(false);
+  const currentJson = JSON.stringify(content);
+  const isDirty = currentJson !== savedJson;
+
+  useEffect(() => {
+    if (state.success && submittedJson.current !== null) {
+      setSavedJson(submittedJson.current);
+      submittedJson.current = null;
+    }
+  }, [state]);
+
+  useEffect(() => {
+    if (!isDirty) {
+      return;
+    }
+
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (confirmedNavigation.current) {
+        confirmedNavigation.current = false;
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    function confirmLinkNavigation(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const link = target.closest<HTMLAnchorElement>("a[href]");
+      if (
+        !link ||
+        (link.target && link.target !== "_self") ||
+        link.hasAttribute("download")
+      ) {
+        return;
+      }
+      const href = link.getAttribute("href");
+      if (!href || href.startsWith("#") || /^(mailto|tel|javascript):/i.test(href)) {
+        return;
+      }
+      if (!window.confirm("You have unsaved page edits. Leave without saving?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      } else {
+        confirmedNavigation.current = true;
+        window.setTimeout(() => {
+          confirmedNavigation.current = false;
+        }, 0);
+      }
+    }
+
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    document.addEventListener("click", confirmLinkNavigation, true);
+    return () => {
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+      document.removeEventListener("click", confirmLinkNavigation, true);
+    };
+  }, [isDirty]);
+
   const handleReset = useCallback(() => {
-    setContent(parseJson(page.defaultJson));
+    const resetContent = parseJson(page.defaultJson);
+    setContent(resetContent);
+    setSavedJson(JSON.stringify(resetContent));
     setResetDone(true);
   }, [page.defaultJson]);
   const hasDraft =
@@ -186,6 +285,24 @@ function CmsPageForm({
     .split("/")
     .map(encodeURIComponent)
     .join("/")}`;
+
+  function handleBack() {
+    if (
+      isDirty &&
+      !window.confirm("You have unsaved page edits. Leave without saving?")
+    ) {
+      return;
+    }
+    onBack();
+  }
+
+  function setSectionsExpanded(open: boolean) {
+    editorRef.current
+      ?.querySelectorAll<HTMLDetailsElement>("details")
+      .forEach((section) => {
+        section.open = open;
+      });
+  }
 
   function update(path: string[], value: JsonValue) {
     setContent((current) => updateAtPath(current, path, value));
@@ -224,21 +341,26 @@ function CmsPageForm({
     });
   }
 
-  function renderEditor(value: JsonValue, path: string[] = [], depth = 0) {
+  function renderEditor(value: JsonValue, path: string[] = []) {
     if (Array.isArray(value)) {
       return (
-        <details className={styles.jsonGroup} open={depth < 2}>
+        <details className={styles.jsonGroup}>
           <summary>
             <span>{labelFor(path[path.length - 1] ?? "Content")}</span>
             <span className={styles.arrayCount}>{value.length} items</span>
           </summary>
           <div className={styles.jsonChildren}>
             {value.map((item, index) => (
-              <div className={styles.arrayItem} key={`${path.join(".")}-${index}`}>
+              <div
+                className={`${styles.arrayItem} ${
+                  Array.isArray(item) || isJsonObject(item)
+                    ? styles.arrayItemComplex
+                    : ""
+                }`}
+                key={`${path.join(".")}-${index}`}
+              >
                 <div className={styles.arrayItemHeader}>
-                  <strong>
-                    {labelFor(path[path.length - 1] ?? "Item")} {index + 1}
-                  </strong>
+                  <strong>{arrayItemLabel(item, index, path)}</strong>
                   <div className={styles.arrayActions}>
                     <button
                       aria-label={`Move item ${index + 1} up`}
@@ -265,7 +387,7 @@ function CmsPageForm({
                     </button>
                   </div>
                 </div>
-                {renderEditor(item, [...path, String(index)], depth + 1)}
+                {renderEditor(item, [...path, String(index)])}
               </div>
             ))}
             <button
@@ -283,14 +405,21 @@ function CmsPageForm({
     }
 
     if (isJsonObject(value)) {
-      return (
-        <details className={styles.jsonGroup} open={depth < 1}>
-          <summary>{labelFor(path[path.length - 1] ?? "Page content")}</summary>
-          <div className={styles.jsonChildren}>
-            {Object.entries(value).map(([key, child]) =>
-              renderEditor(child, [...path, key], depth + 1),
-            )}
+      const children = Object.entries(value).map(([key, child]) =>
+        renderEditor(child, [...path, key]),
+      );
+      if (path.length === 0) {
+        return (
+          <div className={`${styles.jsonChildren} ${styles.jsonRootChildren}`}>
+            {children}
           </div>
+        );
+      }
+
+      return (
+        <details className={styles.jsonGroup}>
+          <summary>{labelFor(path[path.length - 1] ?? "Page content")}</summary>
+          <div className={styles.jsonChildren}>{children}</div>
         </details>
       );
     }
@@ -314,8 +443,15 @@ function CmsPageForm({
     const multiline = path.some((part) =>
       /description|paragraph|intro|message|quote|detail/i.test(part),
     );
+    const fullWidth =
+      isImagePath ||
+      multiline ||
+      /url|href|alt|caption/i.test(path[path.length - 1] ?? "");
     return (
-      <label className={styles.jsonField} key={path.join(".")}>
+      <label
+        className={`${styles.jsonField} ${fullWidth ? styles.jsonFieldWide : ""}`}
+        key={path.join(".")}
+      >
         <span>{label}</span>
         {isImagePath ? (
           <MediaPathPicker
@@ -349,9 +485,25 @@ function CmsPageForm({
 
   return (
     <>
-    <form action={formAction} className={styles.cmsEditorForm}>
+    <form
+      action={formAction}
+      className={styles.cmsEditorForm}
+      onSubmit={() => {
+        submittedJson.current = currentJson;
+      }}
+    >
       <input name="slug" type="hidden" value={page.slug} />
-      <input name="content" type="hidden" value={JSON.stringify(content)} />
+      <input name="content" type="hidden" value={currentJson} />
+      <div className={styles.cmsToolbar}>
+        <button
+          className={styles.secondaryButton}
+          onClick={handleBack}
+          type="button"
+        >
+          ← All pages
+        </button>
+        <span>{page.label}</span>
+      </div>
       <div className={styles.cmsEditorTopline}>
         <div>
           <span className={hasDraft ? styles.draftBadge : styles.liveBadge}>
@@ -384,7 +536,28 @@ function CmsPageForm({
           )}
         </div>
       </div>
-      <div className={styles.jsonEditor}>
+      <div className={styles.jsonEditor} ref={editorRef}>
+        <div className={styles.jsonEditorToolbar}>
+          <p className={styles.jsonEditorHint}>
+            Expand a section to edit it. Short fields share rows; long text and image fields use the full width.
+          </p>
+          <div className={styles.jsonEditorControls}>
+            <button
+              className={styles.textButton}
+              onClick={() => setSectionsExpanded(true)}
+              type="button"
+            >
+              Expand all
+            </button>
+            <button
+              className={styles.textButton}
+              onClick={() => setSectionsExpanded(false)}
+              type="button"
+            >
+              Collapse all
+            </button>
+          </div>
+        </div>
         {renderEditor(content)}
       </div>
       {state.error && (
@@ -398,7 +571,11 @@ function CmsPageForm({
         </p>
       )}
       <div className={styles.editorFooter}>
-        <p>Save a private draft first, preview it, then publish when ready.</p>
+        <p aria-live="polite">
+          {isDirty
+            ? "Unsaved changes. Save a draft to preview, then publish when ready."
+            : "All changes saved."}
+        </p>
         <div className={styles.editorFooterActions}>
           <button
             className={styles.secondaryButton}
@@ -524,22 +701,11 @@ export default function JsonDocumentEditor({
   return (
     <div className={styles.cmsManager}>
       {selectedPage ? (
-        <>
-          <div className={styles.cmsToolbar}>
-            <button
-              className={styles.secondaryButton}
-              onClick={() => setSelectedSlug("")}
-              type="button"
-            >
-              ← All pages
-            </button>
-            <span>{selectedPage.label}</span>
-          </div>
-          <CmsPageForm
-            key={selectedPage.slug}
-            page={selectedPage}
-          />
-        </>
+        <CmsPageForm
+          key={selectedPage.slug}
+          onBack={() => setSelectedSlug("")}
+          page={selectedPage}
+        />
       ) : (
         <>
           <div className={styles.cmsToolbar}>

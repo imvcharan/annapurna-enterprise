@@ -205,7 +205,7 @@ export default function AdminSidebar({
       <div className={styles.sidebarBottom}>
         <span className={styles.connectionStatus}>
           <span aria-hidden="true" />
-          Connected
+          Signed in
         </span>
         <small>{email}</small>
       </div>

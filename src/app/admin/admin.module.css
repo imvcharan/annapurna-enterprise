@@ -809,7 +809,6 @@
 .inviteForm input,
 .inviteForm select,
 .memberRoleForm select,
-.statusForm select,
 .searchField input,
 .jsonField input,
 .jsonField textarea,
@@ -867,7 +866,6 @@
 .form :focus-visible,
 .inviteForm :focus-visible,
 .memberRoleForm :focus-visible,
-.statusForm :focus-visible,
 .jsonField :focus-visible,
 .searchField input:focus-visible {
   outline: 2px solid #75b58e;
@@ -1058,7 +1056,6 @@
   font-weight: 650;
 }
 
-.statusForm,
 .memberRoleForm,
 .deactivateForm {
   display: flex;
@@ -1066,7 +1063,6 @@
   gap: 6px;
 }
 
-.statusForm select,
 .memberRoleForm select {
   min-width: 112px;
   min-height: 34px;
@@ -1074,7 +1070,6 @@
   font-size: var(--admin-font-caption);
 }
 
-.statusForm button,
 .memberRoleForm button,
 .deactivateForm button {
   min-height: 34px;
@@ -1140,11 +1135,109 @@
   background: #f3effa;
 }
 
-.messageCell {
-  max-width: 270px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.statusBadge[data-status="new"] {
+  color: #8b5a16;
+  background: #fff3d8;
+}
+
+.statusBadge[data-status="in_progress"] {
+  color: #3e648e;
+  background: #edf4fb;
+}
+
+.statusBadge[data-status="resolved"] {
+  color: #33724c;
+  background: #edf7f0;
+}
+
+.typeBadge[data-type="quote"] {
+  color: #67558e;
+  background: #f3effa;
+}
+
+.inquiryList {
+  width: 100%;
+  min-width: 0;
+}
+
+.inquiryHeader,
+.inquiryRow {
+  display: grid;
+  grid-template-columns:
+    minmax(130px, 1.15fr)
+    minmax(150px, 1.2fr)
+    minmax(130px, 1.1fr)
+    minmax(125px, 0.9fr)
+    minmax(90px, 0.65fr)
+    minmax(70px, 0.45fr);
+  gap: 12px;
+}
+
+.inquiryHeader {
+  padding: 10px 12px;
+  color: #77847a;
+  background: #f8faf8;
+  font-size: var(--admin-font-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inquiryRows {
+  display: grid;
+}
+
+.inquiryRow {
+  align-items: start;
+  padding: 12px;
+  border-top: 1px solid #edf1ed;
+}
+
+.inquiryCell {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  color: #4a584f;
+  font-size: var(--admin-font-body);
+  line-height: 1.45;
+}
+
+.inquiryCell > strong {
+  color: #2b3a30;
+  font-weight: 650;
+}
+
+.inquiryCell > a {
+  color: #4c6856;
+  text-decoration: none;
+}
+
+.inquiryCell > a:hover {
+  color: #1d6843;
+  text-decoration: underline;
+}
+
+.inquiryMessage summary {
+  color: #3c7250;
+  font-size: var(--admin-font-caption);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.inquiryMessage p {
+  max-height: 220px;
+  overflow: auto;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inquiryDeleteForm {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 
 .teamPanel {
@@ -1283,6 +1376,25 @@
   gap: 8px;
 }
 
+.jsonEditorToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jsonEditorControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jsonEditorHint {
+  margin: 0;
+  color: #748178;
+  font-size: var(--admin-font-caption);
+}
+
 .jsonGroup {
   min-width: 0;
   border: 1px solid #e9eee9;
@@ -1300,12 +1412,57 @@
   font-size: var(--admin-font-body);
   font-weight: 650;
   cursor: pointer;
+  list-style: none;
+}
+
+.jsonGroup > summary:hover {
+  background: #f7faf7;
+}
+
+.jsonGroup > summary:focus-visible {
+  outline: 2px solid #75b58e;
+  outline-offset: -2px;
+}
+
+.jsonGroup[open] > summary {
+  border-bottom: 1px solid #edf1ed;
+}
+
+.jsonGroup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.jsonGroup > summary::before {
+  flex: 0 0 1em;
+  color: #718078;
+  content: "›";
+  transition: transform 120ms ease;
+}
+
+.jsonGroup[open] > summary::before {
+  transform: rotate(90deg);
 }
 
 .jsonChildren {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
   gap: 11px;
   padding: 0 12px 12px;
+}
+
+.jsonRootChildren {
+  padding: 0;
+}
+
+.jsonChildren > .jsonGroup,
+.jsonChildren > .arrayItemComplex,
+.jsonChildren > button {
+  grid-column: 1 / -1;
+}
+
+.jsonChildren > .jsonFieldWide {
+  grid-column: 1 / -1;
 }
 
 .jsonChildren .jsonGroup {
@@ -1341,6 +1498,7 @@
 
 .arrayItem {
   display: grid;
+  min-width: 0;
   gap: 8px;
   padding: 10px;
   border: 1px solid #e8ede8;
@@ -1391,14 +1549,26 @@
 }
 
 .editorFooter {
+  position: sticky;
+  bottom: 10px;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #edf1ed;
-  color: #87938b;
+  padding: 11px 12px;
+  border: 1px solid #dfe8e1;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 5px 18px rgb(34 58 42 / 10%);
+  color: #66756a;
   font-size: var(--admin-font-caption);
+  backdrop-filter: blur(8px);
+}
+
+.editorFooter > p {
+  margin: 0;
+  line-height: 1.45;
 }
 
 .editorFooter button {
@@ -2586,38 +2756,6 @@
     }
   }
 
-  .inquiryEditForm {
-    display: grid;
-    gap: 14px;
-    padding: 18px;
-    border: 1px solid #dfe8df;
-    border-radius: 9px;
-    background: #f9fcf9;
-  }
-
-  .inquiryEditGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .inquiryEditWide {
-    grid-column: 1 / -1;
-  }
-
-  .inquiryEditorCell {
-    padding: 12px !important;
-    white-space: normal !important;
-    background: #f8fbf8;
-  }
-
-  .inquiryRowActions {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .inquiryDeleteForm,
   .storyDeleteForm,
   .taxonomyDeleteForm {
@@ -2754,12 +2892,10 @@
   }
 
   @media (max-width: 700px) {
-    .inquiryEditGrid,
     .taxonomyForm {
       grid-template-columns: 1fr;
     }
 
-    .inquiryEditWide,
     .taxonomyForm > p,
     .taxonomyForm > .editorFooterActions {
       grid-column: auto;
@@ -2773,6 +2909,53 @@
     .taxonomyRow > .partnerRowActions {
       grid-column: 1 / -1;
       justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .inquiryHeader {
+      display: none;
+    }
+
+    .inquiryRows {
+      gap: 10px;
+    }
+
+    .inquiryRow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid #e6ece7;
+      border-radius: 9px;
+      background: #fff;
+    }
+
+    .inquiryCell::before {
+      color: #7a887e;
+      content: attr(data-label);
+      font-size: var(--admin-font-caption);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .inquiryMessageCell {
+      grid-column: 1 / -1;
+    }
+
+    .jsonEditorToolbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .inquiryRow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .inquiryMessageCell {
+      grid-column: auto;
     }
   }
 }
