@@ -57,10 +57,23 @@ function InviteAdminForm() {
   );
 }
 
-function MemberRoleForm({ member }: { member: AdminMember }) {
+function MemberRoleForm({
+  member,
+  isCurrentUser,
+}: {
+  member: AdminMember;
+  isCurrentUser: boolean;
+}) {
   const [state, formAction, pending] = useActionState(updateAdminRole, {});
   if (member.role === "SUPERADMIN") {
     return <span className={styles.roleBadge}>Superadmin</span>;
+  }
+  if (isCurrentUser) {
+    return (
+      <span className={styles.roleBadge}>
+        {member.role === "ADMIN" ? "Admin · you" : "Editor · you"}
+      </span>
+    );
   }
 
   return (
@@ -137,9 +150,11 @@ function DeactivateMemberForm({
 export default function AdminTeamPanel({
   members,
   currentAdminId,
+  canViewSuperadmin,
 }: {
   members: AdminMember[];
   currentAdminId: string;
+  canViewSuperadmin: boolean;
 }) {
   const activeCount = members.filter((member) => member.isActive).length;
 
@@ -152,13 +167,20 @@ export default function AdminTeamPanel({
         </article>
         <article>
           <span className={styles.roleBadge}>Admin</span>
-          <p>Manage all site content, uploaded media, and incoming inquiries.</p>
+          <p>
+            Manage site content, media, inquiries, and non-Superadmin accounts.
+          </p>
         </article>
         <article>
           <span className={styles.roleBadge}>Editor</span>
           <p>Edit and publish public site content and upload images.</p>
         </article>
       </div>
+      {!canViewSuperadmin && (
+        <p className={styles.fieldHint}>
+          Superadmin accounts are hidden and protected from changes.
+        </p>
+      )}
       <section className={styles.invitePanel} aria-labelledby="invite-admin-title">
         <div>
           <h3 id="invite-admin-title">Invite a teammate</h3>
@@ -195,7 +217,12 @@ export default function AdminTeamPanel({
                     {new Date(member.createdAt).toLocaleDateString("en-IN")}
                   </span>
                 </td>
-                <td><MemberRoleForm member={member} /></td>
+                <td>
+                  <MemberRoleForm
+                    isCurrentUser={member.id === currentAdminId}
+                    member={member}
+                  />
+                </td>
                 <td>
                   {member.lastLoginAt
                     ? new Date(member.lastLoginAt).toLocaleString("en-IN")

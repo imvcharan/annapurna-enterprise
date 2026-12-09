@@ -7,8 +7,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   clearAdminSession,
+  requireAccountManager,
   requireAdmin,
-  requireSuperadmin,
 } from "@/lib/admin-session";
 import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
@@ -296,7 +296,7 @@ export async function inviteAdmin(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await requireSuperadmin();
+  const actor = await requireAccountManager();
   const parsed = inviteSchema.safeParse({
     email: formData.get("email"),
     role: formData.get("role"),
@@ -307,10 +307,10 @@ export async function inviteAdmin(
 
   const existing = await prisma.adminUser.findUnique({
     where: { email: parsed.data.email },
-    select: { id: true, isActive: true },
+    select: { id: true, isActive: true, role: true },
   });
   let retryingInvite = false;
-  if (existing?.isActive) {
+  if (existing?.role === "SUPERADMIN" || existing?.isActive) {
     return { error: "An admin account already exists for that email." };
   }
   if (existing) {
@@ -479,7 +479,7 @@ export async function updateAdminRole(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await requireSuperadmin();
+  const actor = await requireAccountManager();
   const parsed = updateRoleSchema.safeParse({
     id: formData.get("id"),
     role: formData.get("role"),
@@ -496,7 +496,15 @@ export async function updateAdminRole(
     return { error: "That admin account no longer exists." };
   }
   if (target.role === "SUPERADMIN") {
-    return { error: "The primary Superadmin role cannot be changed here." };
+    return {
+      error:
+        actor.role === "SUPERADMIN"
+          ? "The primary Superadmin role cannot be changed here."
+          : "That admin account is unavailable.",
+    };
+  }
+  if (target.id === actor.id) {
+    return { error: "You cannot change your own role." };
   }
 
   try {
@@ -531,7 +539,7 @@ export async function deactivateAdmin(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await requireSuperadmin();
+  const actor = await requireAccountManager();
   const id = accountIdSchema.safeParse(formData.get("id"));
   if (!id.success) {
     return { error: "Choose a valid admin account." };
@@ -552,7 +560,12 @@ export async function deactivateAdmin(
   }
 
   if (target.role === "SUPERADMIN") {
-    return { error: "Superadmin accounts are protected from deactivation." };
+    return {
+      error:
+        actor.role === "SUPERADMIN"
+          ? "Superadmin accounts are protected from deactivation."
+          : "That admin account is unavailable.",
+    };
   }
 
   try {

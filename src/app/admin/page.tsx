@@ -87,6 +87,7 @@ function formatDay(date: Date) {
 async function AdminDashboard() {
   const admin = await requireAdmin();
   const canManageInquiries = admin.role !== "EDITOR";
+  const canManageTeam = admin.role !== "EDITOR";
   const isSuperadmin = admin.role === "SUPERADMIN";
   await io();
   const now = new Date();
@@ -180,8 +181,9 @@ async function AdminDashboard() {
         createdAt: true,
       },
     }),
-    isSuperadmin
+    canManageTeam
       ? prisma.adminUser.findMany({
+          where: isSuperadmin ? {} : { role: { not: "SUPERADMIN" } },
           orderBy: { createdAt: "asc" },
           select: {
             id: true,
@@ -205,7 +207,7 @@ async function AdminDashboard() {
         action: true,
         entity: true,
         createdAt: true,
-        actor: { select: { email: true } },
+        actor: { select: { email: true, role: true } },
       },
     }),
   ]);
@@ -296,7 +298,7 @@ async function AdminDashboard() {
             <a className={styles.navLink} href="#activity">
               <span aria-hidden="true">◷</span> Activity
             </a>
-            {isSuperadmin && (
+            {canManageTeam && (
               <a className={styles.navLink} href="#team">
                 <span aria-hidden="true">♙</span> Team access
               </a>
@@ -519,7 +521,7 @@ async function AdminDashboard() {
               <MediaLibrary initialAssets={media} />
             </section>
 
-            {isSuperadmin && (
+            {canManageTeam && (
               <section className={styles.panel} id="team">
                 <div className={styles.panelHeading}>
                   <div>
@@ -532,6 +534,7 @@ async function AdminDashboard() {
                   </div>
                 </div>
                 <AdminTeamPanel
+                  canViewSuperadmin={isSuperadmin}
                   currentAdminId={admin.id}
                   members={members}
                 />
@@ -560,7 +563,11 @@ async function AdminDashboard() {
                         <span>
                           <strong>{actionLabel(activity.action)}</strong>
                           <small>
-                            {activity.actor?.email ?? "Former admin"} ·{" "}
+                            {!isSuperadmin &&
+                            activity.actor?.role === "SUPERADMIN"
+                              ? "Team member"
+                              : activity.actor?.email ?? "Former admin"}{" "}
+                            ·{" "}
                             {activity.entity}
                           </small>
                         </span>

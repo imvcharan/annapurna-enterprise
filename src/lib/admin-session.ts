@@ -122,6 +122,6 @@ export async function requireInquiryManager() {
   return requireRole(["SUPERADMIN", "ADMIN"]);
 }
 
-export async function requireSuperadmin() {
-  return requireRole(["SUPERADMIN"]);
+export async function requireAccountManager() {
+  return requireRole(["SUPERADMIN", "ADMIN"]);
 }
