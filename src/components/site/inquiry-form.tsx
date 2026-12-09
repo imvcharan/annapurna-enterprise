@@ -16,7 +16,13 @@ export default function InquiryForm() {
       <div className={styles.fieldGrid}>
         <label>
           <span>Name *</span>
-          <input autoComplete="name" maxLength={120} name="name" required />
+          <input
+            autoComplete="name"
+            maxLength={120}
+            minLength={2}
+            name="name"
+            required
+          />
         </label>
         <label>
           <span>Email *</span>
@@ -35,6 +41,7 @@ export default function InquiryForm() {
         <label>
           <span>Subject *</span>
           <input
+            minLength={2}
             name="subject"
             maxLength={160}
             required
@@ -44,6 +51,7 @@ export default function InquiryForm() {
         <label className={styles.messageField}>
           <span>Message *</span>
           <textarea
+            minLength={10}
             name="message"
             maxLength={5000}
             required

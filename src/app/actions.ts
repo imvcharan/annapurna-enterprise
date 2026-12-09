@@ -27,7 +27,26 @@ export async function submitInquiry(
   });
 
   if (!parsed.success) {
-    return { error: "Please check your details and try again." };
+    const invalidField = parsed.error.issues[0]?.path[0];
+    let error = "Please check your details and try again.";
+    switch (invalidField) {
+      case "name":
+        error = "Please enter a name with at least 2 characters.";
+        break;
+      case "email":
+        error = "Please enter a valid email address.";
+        break;
+      case "phone":
+        error = "Phone number must be 40 characters or fewer.";
+        break;
+      case "subject":
+        error = "Please enter a subject with at least 2 characters.";
+        break;
+      case "message":
+        error = "Please enter a message with at least 10 characters.";
+        break;
+    }
+    return { error };
   }
 
   let inquirySaved = false;
