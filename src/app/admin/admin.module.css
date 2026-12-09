@@ -1,8 +1,8 @@
 .adminPage,
 .loginPage,
 .adminLoading {
-  --admin-font-caption: 0.75rem;
-  --admin-font-body: 0.875rem;
+  --admin-font-caption: 0.875rem;
+  --admin-font-body: 1rem;
 }
 
 .adminPage {
@@ -71,56 +71,11 @@
   letter-spacing: 0.13em;
 }
 
-.workspaceSwitcher {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  margin: 31px 0 23px;
-  padding: 10px;
-  border: 1px solid #33473d;
-  border-radius: 10px;
-  background: #1c3027;
-}
-
-.workspaceMark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 9px;
-  color: #e3f5e9;
-  background: #325743;
-  font-size: var(--admin-font-body);
-  font-weight: 750;
-}
-
-.workspaceSwitcher strong,
-.workspaceSwitcher small {
-  display: block;
-}
-
-.workspaceSwitcher strong {
-  font-size: var(--admin-font-body);
-  font-weight: 620;
-}
-
-.workspaceSwitcher small {
-  margin-top: 3px;
-  color: #95a99d;
-  font-size: var(--admin-font-body);
-}
-
-.chevron {
-  margin-left: auto;
-  color: #97ab9e;
-}
-
 .sideNav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-top: 28px;
 }
 
 .navCaption {
@@ -241,10 +196,6 @@
 .topbarContext strong {
   color: #313e36;
   font-weight: 620;
-}
-
-.breadcrumb {
-  color: #87938b;
 }
 
 .topbarActions {
@@ -981,7 +932,7 @@
   padding: 11px;
   border-bottom: 1px solid #f0f3f0;
   color: #4a584f;
-  font-size: var(--admin-font-caption);
+  font-size: var(--admin-font-body);
   vertical-align: middle;
 }
 
@@ -1423,7 +1374,6 @@
     padding: 15px 18px;
   }
 
-  .workspaceSwitcher,
   .sidebarBottom {
     display: none;
   }

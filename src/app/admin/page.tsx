@@ -272,15 +272,6 @@ async function AdminDashboard() {
             </span>
           </Link>
 
-          <div className={styles.workspaceSwitcher}>
-            <span className={styles.workspaceMark}>AE</span>
-            <span>
-              <strong>Enterprise site</strong>
-              <small>Workspace</small>
-            </span>
-            <span className={styles.chevron} aria-hidden="true">⌄</span>
-          </div>
-
           <nav aria-label="Admin navigation" className={styles.sideNav}>
             <p className={styles.navCaption}>Workspace</p>
             <a className={styles.navLink} href="#overview">
@@ -326,9 +317,7 @@ async function AdminDashboard() {
         <div className={styles.mainColumn}>
           <header className={styles.topbar}>
             <div className={styles.topbarContext}>
-              <span className={styles.breadcrumb}>Workspace</span>
-              <span aria-hidden="true">/</span>
-              <strong>Overview</strong>
+              <strong>Admin console</strong>
             </div>
             <div className={styles.topbarActions}>
               <span className={styles.liveIndicator}>
