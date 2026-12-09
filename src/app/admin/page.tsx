@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { io } from "next/cache";
 import { logoutAdmin } from "./actions";
 import AdminNotifications from "@/components/admin/admin-notifications";
 import AdminTeamPanel, {
@@ -87,6 +88,7 @@ async function AdminDashboard() {
   const admin = await requireAdmin();
   const canManageInquiries = admin.role !== "EDITOR";
   const isSuperadmin = admin.role === "SUPERADMIN";
+  await io();
   const now = new Date();
   const trendStart = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 13),
