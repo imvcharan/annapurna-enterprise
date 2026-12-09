@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import {
   deactivateAdmin,
   inviteAdmin,
+  resendAdminInvitation,
   updateAdminRole,
 } from "@/app/admin/account-actions";
 import styles from "@/app/admin/admin.module.css";
@@ -15,6 +16,10 @@ export type AdminMember = {
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  invitationSentAt: string | null;
+  invitationAcceptedAt: string | null;
+  invitationExpiresAt: string | null;
+  invitationExpired: boolean;
 };
 
 function InviteAdminForm() {
@@ -147,6 +152,36 @@ function DeactivateMemberForm({
   );
 }
 
+function ResendInvitationForm({ member }: { member: AdminMember }) {
+  const [state, formAction, pending] = useActionState(resendAdminInvitation, {});
+  return (
+    <form
+      action={formAction}
+      className={styles.deactivateForm}
+      onSubmit={(event) => {
+        if (!window.confirm(`Resend the invitation to ${member.email}?`)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input name="id" type="hidden" value={member.id} />
+      <button disabled={pending} type="submit">
+        {pending ? "Sending…" : "Resend invite"}
+      </button>
+      {state.error && (
+        <span className={styles.inlineError} role="alert">
+          {state.error}
+        </span>
+      )}
+      {state.success && (
+        <span className={styles.inlineSuccess} role="status">
+          {state.success}
+        </span>
+      )}
+    </form>
+  );
+}
+
 export default function AdminTeamPanel({
   members,
   currentAdminId,
@@ -216,6 +251,29 @@ export default function AdminTeamPanel({
                     Added{" "}
                     {new Date(member.createdAt).toLocaleDateString("en-IN")}
                   </span>
+                  {member.invitationSentAt &&
+                    !member.invitationAcceptedAt && (
+                      <span>
+                        Last invited{" "}
+                        {new Date(member.invitationSentAt).toLocaleString("en-IN")}
+                      </span>
+                    )}
+                  {member.invitationAcceptedAt ? (
+                    <span className={styles.statusBadge} data-status="active">
+                      Invitation accepted
+                    </span>
+                  ) : member.isActive ? (
+                    <span className={styles.statusBadge} data-status="pending">
+                      {member.invitationExpired
+                        ? "Invitation expired"
+                        : "Invitation pending"}
+                    </span>
+                  ) : null}
+                  {member.isActive &&
+                    !member.invitationAcceptedAt &&
+                    member.role !== "SUPERADMIN" && (
+                      <ResendInvitationForm member={member} />
+                    )}
                 </td>
                 <td>
                   <MemberRoleForm

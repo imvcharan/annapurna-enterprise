@@ -82,9 +82,14 @@ function HomeDraftPreview({ content }: { content: HomeCmsContent }) {
   );
 }
 
-async function DraftPreviewContent({ slug }: { slug: string[] }) {
+async function DraftPreviewContent({
+  params,
+}: {
+  params: Promise<{ slug: string[] }>;
+}) {
   await connection();
   await requireContentEditor();
+  const { slug } = await params;
   const pageSlug = slug.join("/");
   const isHomepage = pageSlug === "homepage";
   if (!isHomepage && !isExistingSitePage(pageSlug)) {
@@ -125,7 +130,6 @@ export default async function PageDraftPreview({
 }: {
   params: Promise<{ slug: string[] }>;
 }) {
-  const { slug } = await params;
   return (
     <div className={styles.previewShell}>
       <div className={styles.previewNotice}>
@@ -134,7 +138,7 @@ export default async function PageDraftPreview({
         <Link href="/admin?view=site-content">Return to the page editor</Link>
       </div>
       <Suspense fallback={<p className={styles.loading}>Loading draft preview…</p>}>
-        <DraftPreviewContent slug={slug} />
+        <DraftPreviewContent params={params} />
       </Suspense>
     </div>
   );

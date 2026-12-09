@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getPublicStories } from "@/lib/stories";
+import {
+  getPublicStories,
+  getPublicStoryTaxonomy,
+} from "@/lib/stories";
 import styles from "@/components/site/story-content.module.css";
 
 export const metadata: Metadata = {
@@ -22,12 +25,25 @@ function typeLabel(type: string) {
 type StoriesSearchParams = Promise<{
   page?: string | string[];
   q?: string | string[];
+  category?: string | string[];
+  tag?: string | string[];
 }>;
 
-function storiesHref(page: number, search: string) {
+function storiesHref(
+  page: number,
+  search: string,
+  category: string,
+  tag: string,
+) {
   const params = new URLSearchParams();
   if (search) {
     params.set("q", search);
+  }
+  if (category) {
+    params.set("category", category);
+  }
+  if (tag) {
+    params.set("tag", tag);
   }
   params.set("page", String(page));
   return `/stories?${params.toString()}`;
@@ -46,10 +62,22 @@ async function StoriesContent({
     Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const rawSearch = Array.isArray(params.q) ? "" : params.q ?? "";
   const search = rawSearch.trim().slice(0, 100);
-  const { stories, total, page, totalPages } = await getPublicStories(
-    requestedPage,
-    search,
-  );
+  const rawCategory = Array.isArray(params.category) ? "" : params.category ?? "";
+  const category = rawCategory.trim().slice(0, 120);
+  const rawTag = Array.isArray(params.tag) ? "" : params.tag ?? "";
+  const tag = rawTag.trim().slice(0, 120);
+  const [{ stories, total, page, totalPages }, taxonomy] = await Promise.all([
+    getPublicStories(requestedPage, search, category, tag),
+    getPublicStoryTaxonomy(),
+  ]);
+  const selectedCategory = taxonomy.categories.some(
+    (option) => option.slug === category,
+  )
+    ? category
+    : "";
+  const selectedTag = taxonomy.tags.some((option) => option.slug === tag)
+    ? tag
+    : "";
 
   return (
     <main className={styles.main} id="main-content">
@@ -73,18 +101,40 @@ async function StoriesContent({
               defaultValue={search}
             />
           </label>
+          <label>
+            <span>Category</span>
+            <select defaultValue={selectedCategory} name="category">
+              <option value="">All categories</option>
+              {taxonomy.categories.map((option) => (
+                <option key={option.slug} value={option.slug}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Topic</span>
+            <select defaultValue={selectedTag} name="tag">
+              <option value="">All topics</option>
+              {taxonomy.tags.map((option) => (
+                <option key={option.slug} value={option.slug}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit">Search</button>
-          {search && <Link href="/stories">Clear</Link>}
+          {(search || category || tag) && <Link href="/stories">Clear</Link>}
         </form>
         {stories.length === 0 ? (
           <div className={styles.emptyStories}>
             <p>
-              {search
-                ? "No stories match your search. Try another term or clear the search."
+              {search || category || tag
+                ? "No stories match these filters. Try another term or clear the filters."
                 : "New stories are on the way. In the meantime, explore our existing impact stories and case studies."}
             </p>
-            {search ? (
-              <Link href="/stories">Clear search</Link>
+            {search || category || tag ? (
+              <Link href="/stories">Clear filters</Link>
             ) : (
               <Link href="/impact">Explore impact stories →</Link>
             )}
@@ -116,7 +166,7 @@ async function StoriesContent({
                   <div className={styles.storyCardContent}>
                     <div className={styles.storyCardMeta}>
                       <span>{typeLabel(story.type)}</span>
-                      {story.category && <span>· {story.category}</span>}
+                      {story.category && <span>· {story.category.name}</span>}
                       {story.publishedAt && (
                         <time dateTime={story.publishedAt.toISOString()}>
                           ·{" "}
@@ -142,8 +192,8 @@ async function StoriesContent({
             </p>
             {totalPages > 1 && (
               <nav className={styles.storyPagination} aria-label="Story pagination">
-                {page > 1 ? (
-                  <Link href={storiesHref(page - 1, search)}>← Previous</Link>
+                  {page > 1 ? (
+                    <Link href={storiesHref(page - 1, search, category, tag)}>← Previous</Link>
                 ) : (
                   <span aria-disabled="true">← Previous</span>
                 )}
@@ -151,7 +201,7 @@ async function StoriesContent({
                   Page {page} of {totalPages}
                 </span>
                 {page < totalPages ? (
-                  <Link href={storiesHref(page + 1, search)}>Next →</Link>
+                  <Link href={storiesHref(page + 1, search, category, tag)}>Next →</Link>
                 ) : (
                   <span aria-disabled="true">Next →</span>
                 )}

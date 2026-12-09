@@ -31,7 +31,11 @@ export default function StoryArticle({
         <header className={styles.header}>
           <div className={styles.meta}>
             <span>{storyTypeLabel(story.type)}</span>
-            {story.category && <span>{story.category}</span>}
+            {story.category && (
+              <Link href={`/stories?category=${encodeURIComponent(story.category.slug)}`}>
+                {story.category.name}
+              </Link>
+            )}
             {story.publishedAt && (
               <time dateTime={story.publishedAt.toISOString()}>
                 {story.publishedAt.toLocaleDateString("en-IN", {
@@ -64,7 +68,11 @@ export default function StoryArticle({
         {story.tags.length > 0 && (
           <ul className={styles.tags} aria-label="Story topics">
             {story.tags.map((tag) => (
-              <li key={tag}>{tag}</li>
+              <li key={tag.slug}>
+                <Link href={`/stories?tag=${encodeURIComponent(tag.slug)}`}>
+                  {tag.name}
+                </Link>
+              </li>
             ))}
           </ul>
         )}

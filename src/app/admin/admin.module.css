@@ -1130,6 +1130,11 @@
   background: #edf7f0;
 }
 
+.statusBadge[data-status="pending"] {
+  color: #8b5a16;
+  background: #fff3d8;
+}
+
 .statusBadge[data-status="protected"] {
   color: #67558e;
   background: #f3effa;
@@ -1648,6 +1653,23 @@
   font-size: var(--admin-font-caption);
 }
 
+.mediaRenameForm {
+  display: grid;
+  gap: 7px;
+}
+
+.mediaRenameForm input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #dce5de;
+  border-radius: 6px;
+  color: #344239;
+  font: inherit;
+  font-size: var(--admin-font-caption);
+}
+
 .textButton {
   min-height: 34px;
   padding: 0 10px;
@@ -2133,6 +2155,51 @@
   gap: 7px;
 }
 
+.mediaPathPreviewRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mediaPathDetails {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mediaPathPlaceholder {
+  display: grid;
+  width: 112px;
+  height: 76px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px dashed #cbd8ce;
+  border-radius: 7px;
+  color: #64746a;
+  background: #f5f7f5;
+  font-size: var(--admin-font-caption);
+}
+
+.mediaUploadField {
+  display: grid;
+  gap: 5px;
+  color: #526358;
+  font-size: var(--admin-font-caption);
+  font-weight: 600;
+}
+
+.mediaUploadField input {
+  font-size: var(--admin-font-caption);
+}
+
+.mediaLibraryPicker {
+  display: grid;
+  gap: 7px;
+  padding-top: 5px;
+}
+
 .mediaPathPicker input,
 .mediaPathPicker select {
   width: 100%;
@@ -2516,6 +2583,196 @@
 
     .contentActionCard {
       min-height: 135px;
+    }
+  }
+
+  .inquiryEditForm {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #dfe8df;
+    border-radius: 9px;
+    background: #f9fcf9;
+  }
+
+  .inquiryEditGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .inquiryEditWide {
+    grid-column: 1 / -1;
+  }
+
+  .inquiryEditorCell {
+    padding: 12px !important;
+    white-space: normal !important;
+    background: #f8fbf8;
+  }
+
+  .inquiryRowActions {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .inquiryDeleteForm,
+  .storyDeleteForm,
+  .taxonomyDeleteForm {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+  }
+
+  .inquiryStatusFilter select {
+    min-height: 38px;
+    padding: 0 30px 0 10px;
+    border: 1px solid #dce5dd;
+    border-radius: 7px;
+    color: #435248;
+    background: #fff;
+    font: inherit;
+  }
+
+  .storyTagField {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .storyTagField legend {
+    margin-bottom: 8px;
+    color: #526157;
+    font-size: var(--admin-font-body);
+    font-weight: 650;
+  }
+
+  .storyTagOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .storyTagOptions label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border: 1px solid #e0e9e1;
+    border-radius: 999px;
+    color: #4d5e51;
+    background: #fff;
+    font-size: var(--admin-font-caption);
+  }
+
+  .storyDeleteForm {
+    padding-top: 12px;
+    border-top: 1px solid #edf1ed;
+  }
+
+  .taxonomyManager {
+    display: grid;
+    gap: 18px;
+  }
+
+  .taxonomyPanel {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #e8ede9;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .taxonomyPanel > .panelHeading {
+    margin: 0;
+  }
+
+  .taxonomyPanel h3 {
+    margin: 0;
+    color: #34443a;
+    font-size: 1rem;
+  }
+
+  .taxonomyPanel .panelHeading p {
+    margin: 5px 0 0;
+  }
+
+  .taxonomyForm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .taxonomyForm > p,
+  .taxonomyForm > .editorFooterActions {
+    grid-column: 1 / -1;
+  }
+
+  .taxonomyList {
+    display: grid;
+    border: 1px solid #edf1ed;
+    border-radius: 8px;
+  }
+
+  .taxonomyRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 11px 13px;
+    border-bottom: 1px solid #edf1ed;
+  }
+
+  .taxonomyRow:last-child {
+    border-bottom: 0;
+  }
+
+  .taxonomyRow > span:first-child {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .taxonomyRow strong {
+    color: #34443a;
+  }
+
+  .taxonomyRow small {
+    overflow: hidden;
+    color: #87938b;
+    font-size: var(--admin-font-caption);
+    text-overflow: ellipsis;
+  }
+
+  .taxonomyUsage {
+    color: #69786d;
+    font-size: var(--admin-font-caption);
+  }
+
+  @media (max-width: 700px) {
+    .inquiryEditGrid,
+    .taxonomyForm {
+      grid-template-columns: 1fr;
+    }
+
+    .inquiryEditWide,
+    .taxonomyForm > p,
+    .taxonomyForm > .editorFooterActions {
+      grid-column: auto;
+    }
+
+    .taxonomyRow {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .taxonomyRow > .partnerRowActions {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
     }
   }
 }

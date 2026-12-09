@@ -201,6 +201,7 @@ export async function POST(request: Request) {
           entity: "media",
           entityId: created.id,
           metadata: {
+            originalName: created.originalName,
             contentType: created.contentType,
             sizeBytes: created.sizeBytes,
           },

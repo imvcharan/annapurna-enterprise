@@ -4,17 +4,27 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useActionState, useMemo, useState } from "react";
-import { saveStory } from "@/app/admin/story-actions";
-import MediaPathPicker, {
-  type SelectableMediaAsset,
-} from "@/components/admin/media-path-picker";
+import {
+  deleteStory,
+  restoreStoryRevision,
+  saveStory,
+} from "@/app/admin/story-actions";
+import MediaPathPicker from "@/components/admin/media-path-picker";
 import type { FormState } from "@/lib/form-state";
-import type { AdminStory } from "@/lib/stories";
+import type {
+  AdminStory,
+  StoryCategoryOption,
+  StoryTagOption,
+} from "@/lib/stories";
 import styles from "@/app/admin/admin.module.css";
 
-export type AdminStoryItem = Omit<AdminStory, "publishedAt" | "updatedAt"> & {
+export type AdminStoryItem = Omit<
+  AdminStory,
+  "publishedAt" | "updatedAt" | "revisions"
+> & {
   publishedAt: string | null;
   updatedAt: string;
+  revisions: { id: string; createdAt: string }[];
 };
 
 function utcDateTimeValue(value: string | null) {
@@ -38,13 +48,13 @@ function slugFromTitle(value: string) {
 
 function StoryForm({
   story,
-  mediaAssets,
   categories,
+  tags,
   onBack,
 }: {
   story: AdminStoryItem | null;
-  mediaAssets: SelectableMediaAsset[];
-  categories: string[];
+  categories: StoryCategoryOption[];
+  tags: StoryTagOption[];
   onBack: () => void;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -154,18 +164,22 @@ function StoryForm({
         </label>
         <label className={styles.jsonField}>
           <span>Category</span>
-          <input
-            defaultValue={story?.category ?? ""}
-            list="story-category-options"
-            maxLength={80}
-            name="category"
-            placeholder="e.g. Disaster response"
-          />
-          <datalist id="story-category-options">
+          <select
+            defaultValue={story?.category?.id ?? ""}
+            name="categoryId"
+          >
+            <option value="">No category</option>
             {categories.map((category) => (
-              <option key={category} value={category} />
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
             ))}
-          </datalist>
+          </select>
+          {categories.length === 0 && (
+            <small>
+              Add a category in Stories → Taxonomies before assigning one.
+            </small>
+          )}
         </label>
         <label className={`${styles.jsonField} ${styles.storyWideField}`}>
           <span>Short summary</span>
@@ -220,20 +234,34 @@ function StoryForm({
           )}
           <small>Markdown is rendered safely; raw HTML is not allowed.</small>
         </div>
-        <label className={styles.jsonField}>
-          <span>Tags</span>
-          <input
-            defaultValue={story?.tags.join(", ") ?? ""}
-            maxLength={500}
-            name="tags"
-            placeholder="education, community"
-          />
-          <small>Separate up to 10 tags with commas.</small>
-        </label>
+        <fieldset className={`${styles.jsonField} ${styles.storyTagField}`}>
+          <legend>Topics</legend>
+          {tags.length === 0 ? (
+            <small>
+              Add topics in Stories → Taxonomies before assigning them.
+            </small>
+          ) : (
+            <div className={styles.storyTagOptions}>
+              {tags.map((tag) => (
+                <label key={tag.id}>
+                  <input
+                    defaultChecked={story?.tags.some(
+                      (current) => current.id === tag.id,
+                    )}
+                    name="tagIds"
+                    type="checkbox"
+                    value={tag.id}
+                  />
+                  <span>{tag.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <small>Choose up to 10 managed topics.</small>
+        </fieldset>
         <div className={styles.jsonField}>
           <span>Cover image</span>
           <MediaPathPicker
-            assets={mediaAssets}
             label="Cover image path"
             onChange={setImagePath}
             value={imagePath}
@@ -335,20 +363,96 @@ function StoryForm({
                   : "Save draft"}
         </button>
       </div>
+      {story && story.revisions.length > 0 && (
+        <section className={styles.revisionHistory} aria-label="Story revisions">
+          <h3>Recent saved versions</h3>
+          <p>Restoring a version preserves the current story as another revision.</p>
+          <ul>
+            {story.revisions.map((revision) => (
+              <li key={revision.id}>
+                <span>{new Date(revision.createdAt).toLocaleString("en-IN")}</span>
+                <StoryRevisionRestoreButton
+                  revisionId={revision.id}
+                  storyId={story.id}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {story && <DeleteStoryButton story={story} />}
+    </form>
+  );
+}
+
+function StoryRevisionRestoreButton({
+  revisionId,
+  storyId,
+}: {
+  revisionId: string;
+  storyId: string;
+}) {
+  const [state, formAction, pending] = useActionState(restoreStoryRevision, {});
+  return (
+    <form action={formAction} className={styles.revisionRestoreForm}>
+      <input name="id" type="hidden" value={storyId} />
+      <input name="revisionId" type="hidden" value={revisionId} />
+      <button
+        className={styles.textButton}
+        disabled={pending}
+        onClick={(event) => {
+          if (!window.confirm("Restore this story version? The current version will be saved first.")) {
+            event.preventDefault();
+          }
+        }}
+        type="submit"
+      >
+        {pending ? "Restoring…" : "Restore"}
+      </button>
+      {state.error && <small className={styles.error} role="alert">{state.error}</small>}
+      {state.success && <small className={styles.success} role="status">{state.success}</small>}
+    </form>
+  );
+}
+
+function DeleteStoryButton({ story }: { story: AdminStoryItem }) {
+  const [state, formAction, pending] = useActionState(deleteStory, {});
+  return (
+    <form
+      action={formAction}
+      className={styles.storyDeleteForm}
+      onSubmit={(event) => {
+        if (
+          !window.confirm(
+            `Permanently delete "${story.title}"? This removes the public story, but its saved revisions and an activity record are retained.`,
+          )
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input name="id" type="hidden" value={story.id} />
+      <button className={styles.dangerTextButton} disabled={pending} type="submit">
+        {pending ? "Deleting…" : "Permanently delete story"}
+      </button>
+      {state.error && <small className={styles.error} role="alert">{state.error}</small>}
+      {state.success && <small className={styles.success} role="status">{state.success}</small>}
     </form>
   );
 }
 
 export default function StoryManager({
   stories,
-  mediaAssets,
+  categories,
+  tags,
   searchTerm,
   currentPage,
   pageCount,
   totalCount,
 }: {
   stories: AdminStoryItem[];
-  mediaAssets: SelectableMediaAsset[];
+  categories: StoryCategoryOption[];
+  tags: StoryTagOption[];
   searchTerm: string;
   currentPage: number;
   pageCount: number;
@@ -357,21 +461,18 @@ export default function StoryManager({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const selectedStory = stories.find((story) => story.id === selectedId) ?? null;
-  const categories = Array.from(
-    new Set(stories.map((story) => story.category).filter((value): value is string => Boolean(value))),
-  ).sort((left, right) => left.localeCompare(right));
 
   if (creating || selectedStory) {
     return (
       <StoryForm
         key={selectedStory?.id ?? "new-story"}
         categories={categories}
-        mediaAssets={mediaAssets}
         onBack={() => {
           setSelectedId(null);
           setCreating(false);
         }}
         story={selectedStory}
+        tags={tags}
       />
     );
   }

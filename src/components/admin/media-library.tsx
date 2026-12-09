@@ -2,7 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import {
+  deleteMediaAsset,
+  updateMediaAsset,
+} from "@/app/admin/media-actions";
+import type { FormState } from "@/lib/form-state";
 import styles from "@/app/admin/admin.module.css";
 
 export type MediaAssetItem = {
@@ -19,6 +24,140 @@ function formatBytes(bytes: number) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function MediaAssetCard({
+  asset,
+  onDeleted,
+  onRenamed,
+  onCopy,
+}: {
+  asset: MediaAssetItem;
+  onDeleted: (id: string, message: string, isError: boolean) => void;
+  onRenamed: (id: string, name: string) => void;
+  onCopy: (filename: string) => void;
+}) {
+  const [deleteState, deleteAction, deletePending] = useActionState<FormState, FormData>(
+    deleteMediaAsset,
+    {},
+  );
+  const [renameState, renameAction, renamePending] = useActionState<FormState, FormData>(
+    updateMediaAsset,
+    {},
+  );
+  const [editingName, setEditingName] = useState(false);
+
+  useEffect(() => {
+    if (deleteState.deletedId) {
+      onDeleted(
+        deleteState.deletedId,
+        deleteState.error ?? deleteState.success ?? "Image deleted.",
+        Boolean(deleteState.error),
+      );
+    }
+  }, [
+    deleteState.deletedId,
+    deleteState.error,
+    deleteState.success,
+    onDeleted,
+  ]);
+  useEffect(() => {
+    if (renameState.savedId && renameState.savedName) {
+      onRenamed(renameState.savedId, renameState.savedName);
+    }
+  }, [onRenamed, renameState.savedId, renameState.savedName]);
+
+  return (
+    <li className={styles.mediaCard}>
+      <Image
+        alt=""
+        className={styles.mediaPreview}
+        height={100}
+        src={`/media/${asset.filename}`}
+        unoptimized
+        width={140}
+      />
+      <div className={styles.mediaDetails}>
+        <strong title={asset.originalName}>{asset.originalName}</strong>
+        <span>
+          {asset.contentType} · {formatBytes(asset.sizeBytes)}
+        </span>
+        {editingName ? (
+          <form action={renameAction} className={styles.mediaRenameForm}>
+            <input name="id" type="hidden" value={asset.id} />
+            <label>
+              <span className={styles.srOnly}>Image name</span>
+              <input
+                autoFocus
+                defaultValue={asset.originalName}
+                maxLength={120}
+                name="name"
+                required
+              />
+            </label>
+            <button
+              className={styles.secondaryButton}
+              disabled={renamePending}
+              type="submit"
+            >
+              {renamePending ? "Saving…" : "Save name"}
+            </button>
+            <button
+              className={styles.secondaryButton}
+              disabled={renamePending}
+              onClick={() => setEditingName(false)}
+              type="button"
+            >
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button
+            className={styles.textButton}
+            onClick={() => setEditingName(true)}
+            type="button"
+          >
+            Edit name
+          </button>
+        )}
+        <button
+          className={styles.textButton}
+          onClick={() => void onCopy(asset.filename)}
+          type="button"
+        >
+          Copy image path
+        </button>
+        <form
+          action={deleteAction}
+          onSubmit={(event) => {
+            if (!window.confirm(`Permanently delete ${asset.originalName}?`)) {
+              event.preventDefault();
+            }
+          }}
+        >
+          <input name="id" type="hidden" value={asset.id} />
+          <button className={styles.textButton} disabled={deletePending} type="submit">
+            {deletePending ? "Deleting…" : "Delete image"}
+          </button>
+        </form>
+        {renameState.error && (
+          <small className={styles.error} role="alert">
+            {renameState.error}
+          </small>
+        )}
+        {deleteState.error && (
+          <small className={styles.error} role="alert">
+            {deleteState.error}
+          </small>
+        )}
+        {deleteState.success && (
+          <small className={styles.success} role="status">
+            {deleteState.success}
+          </small>
+        )}
+      </div>
+    </li>
+  );
 }
 
 export default function MediaLibrary({
@@ -39,6 +178,20 @@ export default function MediaLibrary({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const removeAsset = useCallback((id: string, message: string, isError: boolean) => {
+    setAssets((current) => current.filter((asset) => asset.id !== id));
+    setError(isError ? message : "");
+    setSuccess(isError ? "" : message);
+  }, []);
+  const renameAsset = useCallback((id: string, name: string) => {
+    setAssets((current) =>
+      current.map((asset) =>
+        asset.id === id ? { ...asset, originalName: name } : asset,
+      ),
+    );
+    setError("");
+    setSuccess("Image name updated.");
+  }, []);
 
   async function uploadMedia(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -189,29 +342,13 @@ export default function MediaLibrary({
       ) : (
         <ul className={styles.mediaGrid}>
           {assets.map((asset) => (
-            <li className={styles.mediaCard} key={asset.id}>
-              <Image
-                alt=""
-                className={styles.mediaPreview}
-                height={100}
-                src={`/media/${asset.filename}`}
-                unoptimized
-                width={140}
-              />
-              <div className={styles.mediaDetails}>
-                <strong title={asset.originalName}>{asset.originalName}</strong>
-                <span>
-                  {asset.contentType} · {formatBytes(asset.sizeBytes)}
-                </span>
-                <button
-                  className={styles.textButton}
-                  onClick={() => void copyMediaPath(asset.filename)}
-                  type="button"
-                >
-                  Copy image path
-                </button>
-              </div>
-            </li>
+            <MediaAssetCard
+              asset={asset}
+              key={asset.id}
+              onCopy={copyMediaPath}
+              onDeleted={removeAsset}
+              onRenamed={renameAsset}
+            />
           ))}
         </ul>
       )}

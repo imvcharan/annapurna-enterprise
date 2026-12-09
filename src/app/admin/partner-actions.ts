@@ -119,6 +119,7 @@ export async function savePartner(
           action: id ? "partner.update" : "partner.create",
           entity: "partner",
           entityId: partner.id,
+          metadata: { name: parsedFields.name },
         },
       });
       return partner;

@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useActionState } from "react";
 import Link from "next/link";
 import {
+  resetCmsPage,
   restoreCmsRevision,
   saveCmsPage,
 } from "@/app/admin/cms-actions";
 import type { FormState } from "@/lib/form-state";
-import MediaPathPicker, {
-  type SelectableMediaAsset,
-} from "@/components/admin/media-path-picker";
+import MediaPathPicker from "@/components/admin/media-path-picker";
 import styles from "@/app/admin/admin.module.css";
 
 type JsonValue =
@@ -24,6 +23,7 @@ type JsonValue =
 export type CmsPageEditorData = {
   slug: string;
   label: string;
+  defaultJson: string;
   initialJson: string;
   updatedAt: string | null;
   customized: boolean;
@@ -159,10 +159,8 @@ function newArrayEntry(
 
 function CmsPageForm({
   page,
-  mediaAssets,
 }: {
   page: CmsPageEditorData;
-  mediaAssets: SelectableMediaAsset[];
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveCmsPage,
@@ -171,12 +169,19 @@ function CmsPageForm({
   const [content, setContent] = useState<JsonValue>(() =>
     parseJson(page.initialJson),
   );
+  const [resetDone, setResetDone] = useState(false);
+  const handleReset = useCallback(() => {
+    setContent(parseJson(page.defaultJson));
+    setResetDone(true);
+  }, [page.defaultJson]);
   const hasDraft =
-    state.savedMode === "draft"
-      ? true
-      : state.savedMode === "published"
-        ? false
-        : page.hasDraft;
+    resetDone
+      ? false
+      : state.savedMode === "draft"
+        ? true
+        : state.savedMode === "published"
+          ? false
+          : page.hasDraft;
   const previewHref = `/admin/page-preview/${page.slug
     .split("/")
     .map(encodeURIComponent)
@@ -314,7 +319,6 @@ function CmsPageForm({
         <span>{label}</span>
         {isImagePath ? (
           <MediaPathPicker
-            assets={mediaAssets}
             label={label}
             onChange={(nextValue) => update(path, nextValue)}
             value={fieldValue}
@@ -344,6 +348,7 @@ function CmsPageForm({
   }
 
   return (
+    <>
     <form action={formAction} className={styles.cmsEditorForm}>
       <input name="slug" type="hidden" value={page.slug} />
       <input name="content" type="hidden" value={JSON.stringify(content)} />
@@ -414,6 +419,11 @@ function CmsPageForm({
           </button>
         </div>
       </div>
+    </form>
+    <ResetPageForm
+      onReset={handleReset}
+      pageSlug={page.slug}
+    />
       {page.revisions.length > 0 && (
         <section className={styles.revisionHistory} aria-label="Published versions">
           <h3>Recent published versions</h3>
@@ -428,6 +438,43 @@ function CmsPageForm({
           </ul>
         </section>
       )}
+    </>
+  );
+}
+
+function ResetPageForm({
+  pageSlug,
+  onReset,
+}: {
+  pageSlug: string;
+  onReset: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    resetCmsPage,
+    {},
+  );
+  useEffect(() => {
+    if (state.success) {
+      onReset();
+    }
+  }, [onReset, state.success]);
+  return (
+    <form action={formAction} className={styles.revisionRestoreForm}>
+      <input name="slug" type="hidden" value={pageSlug} />
+      <button
+        className={styles.textButton}
+        disabled={pending}
+        onClick={(event) => {
+          if (!window.confirm("Reset this page to its built-in content? The current published version will be saved as a revision.")) {
+            event.preventDefault();
+          }
+        }}
+        type="submit"
+      >
+        {pending ? "Resetting…" : "Reset to built-in content"}
+      </button>
+      {state.error && <small className={styles.error} role="alert">{state.error}</small>}
+      {state.success && <small className={styles.success} role="status">{state.success}</small>}
     </form>
   );
 }
@@ -467,10 +514,8 @@ function RevisionRestoreButton({
 
 export default function JsonDocumentEditor({
   pages,
-  mediaAssets,
 }: {
   pages: CmsPageEditorData[];
-  mediaAssets: SelectableMediaAsset[];
 }) {
   const [selectedSlug, setSelectedSlug] = useState("");
   const [search, setSearch] = useState("");
@@ -492,7 +537,6 @@ export default function JsonDocumentEditor({
           </div>
           <CmsPageForm
             key={selectedPage.slug}
-            mediaAssets={mediaAssets}
             page={selectedPage}
           />
         </>

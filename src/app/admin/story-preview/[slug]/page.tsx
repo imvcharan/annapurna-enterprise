@@ -21,7 +21,26 @@ async function StoryPreviewContent({
   await connection();
   await requireContentEditor();
   const { slug } = await params;
-  const story = await prisma.storyPost.findUnique({ where: { slug } });
+  const story = await prisma.storyPost.findUnique({
+    where: { slug },
+    select: {
+      title: true,
+      slug: true,
+      excerpt: true,
+      body: true,
+      type: true,
+      category: { select: { name: true, slug: true } },
+      tags: {
+        orderBy: { tag: { name: "asc" } },
+        select: { tag: { select: { name: true, slug: true } } },
+      },
+      imagePath: true,
+      imageAlt: true,
+      seoTitle: true,
+      seoDescription: true,
+      publishedAt: true,
+    },
+  });
   if (!story) {
     notFound();
   }
@@ -34,7 +53,10 @@ async function StoryPreviewContent({
           <Link href={`/admin?view=stories`}>Return to story editor</Link>
         </div>
       }
-      story={story}
+      story={{
+        ...story,
+        tags: story.tags.map(({ tag }) => tag),
+      }}
     />
   );
 }

@@ -26,10 +26,15 @@ import OwnPasswordForm from "@/components/admin/own-password-form";
 import StoryManager, {
   type AdminStoryItem,
 } from "@/components/admin/story-manager";
-import type { SelectableMediaAsset } from "@/components/admin/media-path-picker";
+import StoryTaxonomyManager, {
+  type TaxonomyItem,
+} from "@/components/admin/story-taxonomy-manager";
 import { requireAdmin } from "@/lib/admin-session";
 import { Prisma } from "@prisma/client";
-import { getHomeCmsContentForAdmin } from "@/lib/home-cms";
+import {
+  defaultHomeCmsContent,
+  getHomeCmsContentForAdmin,
+} from "@/lib/home-cms";
 import { getSitePagesForAdmin } from "@/lib/site-cms";
 import type { StoryStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +52,7 @@ const adminViewLabels = {
   inquiries: "Inquiries",
   "site-content": "Pages",
   stories: "Stories & news",
+  taxonomies: "Categories & topics",
   partners: "Partners",
   media: "Media library",
   activity: "Activity",
@@ -93,18 +99,39 @@ function actionLabel(action: string) {
     "content.update": "Updated homepage hero",
     "content.homepage.update": "Published homepage content",
     "content.page.update": "Published a site page",
+    "content.homepage.publish": "Published homepage changes",
+    "content.homepage.draft": "Saved a homepage draft",
+    "content.homepage.restore": "Restored a homepage revision",
+    "content.page.publish": "Published a site page",
+    "content.page.draft": "Saved a page draft",
+    "content.page.restore": "Restored a page revision",
+    "content.page.reset": "Reset a page to default content",
     "story.create": "Created a story",
     "story.update": "Updated a story",
+    "story.delete": "Deleted a story",
+    "story.revision.restore": "Restored a story revision",
+    "taxonomy.category.create": "Created a story category",
+    "taxonomy.category.update": "Updated a story category",
+    "taxonomy.category.delete": "Deleted a story category",
+    "taxonomy.tag.create": "Created a story topic",
+    "taxonomy.tag.update": "Updated a story topic",
+    "taxonomy.tag.delete": "Deleted a story topic",
     "partner.create": "Added a partner",
     "partner.update": "Updated a partner",
     "partner.delete": "Removed a partner",
     "inquiry.status.update": "Updated inquiry status",
+    "inquiry.update": "Edited an inquiry",
+    "inquiry.delete": "Deleted an inquiry",
     "media.upload": "Uploaded an image",
+    "media.update": "Renamed an image",
+    "media.delete": "Deleted an image",
     "admin.invite.create": "Invited an admin",
     "admin.invite.resend": "Resent an admin invitation",
     "admin.invite.delivery_failed": "Invitation delivery failed",
+    "admin.invite.accept": "Accepted an admin invitation",
     "admin.role.update": "Changed an admin role",
     "admin.account.deactivate": "Deactivated an admin account",
+    "auth.logout": "Signed out",
   };
   return labels[action] ?? "Admin activity";
 }
@@ -117,17 +144,73 @@ function formatDay(date: Date) {
   });
 }
 
+function activityTarget(metadata: Prisma.JsonValue | null, entityId: string | null) {
+  if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
+    for (const key of ["title", "name", "subject", "originalName", "email", "slug"]) {
+      const value = metadata[key];
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+  return entityId ?? "Record";
+}
+
+function AdminPagination({
+  currentPage,
+  pageCount,
+  query,
+  totalCount,
+}: {
+  currentPage: number;
+  pageCount: number;
+  query: Record<string, string>;
+  totalCount: number;
+}) {
+  if (pageCount <= 1) {
+    return null;
+  }
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams(query);
+    params.set("activityPage", String(page));
+    return `/admin?${params.toString()}`;
+  };
+  return (
+    <nav className={styles.storyPagination} aria-label="Activity pagination">
+      {currentPage > 1 ? (
+        <Link href={pageHref(currentPage - 1)}>← Previous</Link>
+      ) : (
+        <span aria-disabled="true">← Previous</span>
+      )}
+      <span>
+        Page {currentPage} of {pageCount} · {totalCount} events
+      </span>
+      {currentPage < pageCount ? (
+        <Link href={pageHref(currentPage + 1)}>Next →</Link>
+      ) : (
+        <span aria-disabled="true">Next →</span>
+      )}
+    </nav>
+  );
+}
+
 async function AdminDashboard({
   searchParams,
 }: {
   searchParams: Promise<{
     view?: string | string[];
     page?: string | string[];
+    inquiryPage?: string | string[];
+    inquirySearch?: string | string[];
+    inquiryStatus?: string | string[];
+    activityPage?: string | string[];
+    activitySearch?: string | string[];
     storyPage?: string | string[];
     storySearch?: string | string[];
     mediaSearch?: string | string[];
   }>;
 }) {
+  await io();
   const admin = await requireAdmin();
   const canManageInquiries = admin.role !== "EDITOR";
   const canManageTeam = admin.role !== "EDITOR";
@@ -135,6 +218,11 @@ async function AdminDashboard({
   const {
     view: viewParam,
     page: mediaPageParam,
+    inquiryPage: inquiryPageParam,
+    inquirySearch: inquirySearchParam,
+    inquiryStatus: inquiryStatusParam,
+    activityPage: activityPageParam,
+    activitySearch: activitySearchParam,
     storyPage: storyPageParam,
     storySearch: storySearchParam,
     mediaSearch: mediaSearchParam,
@@ -146,7 +234,22 @@ async function AdminDashboard({
     return Number.isSafeInteger(page) && page > 0 ? page : 1;
   };
   const requestedMediaPage = parsePage(mediaPageParam);
+  const requestedInquiryPage = parsePage(inquiryPageParam);
+  const requestedActivityPage = parsePage(activityPageParam);
   const requestedStoryPage = parsePage(storyPageParam);
+  const inquirySearch = (Array.isArray(inquirySearchParam) ? "" : inquirySearchParam ?? "")
+    .trim()
+    .slice(0, 100);
+  const activitySearch = (Array.isArray(activitySearchParam) ? "" : activitySearchParam ?? "")
+    .trim()
+    .slice(0, 100);
+  const requestedInquiryStatus =
+    Array.isArray(inquiryStatusParam) ? "" : inquiryStatusParam ?? "";
+  const inquiryStatus = ["NEW", "IN_PROGRESS", "RESOLVED"].includes(
+    requestedInquiryStatus,
+  )
+    ? requestedInquiryStatus
+    : "";
   const storySearch = (Array.isArray(storySearchParam) ? "" : storySearchParam ?? "")
     .trim()
     .slice(0, 100);
@@ -155,6 +258,8 @@ async function AdminDashboard({
     .slice(0, 100);
   const storyPageSize = 25;
   const mediaPageSize = 30;
+  const inquiryPageSize = 25;
+  const activityPageSize = 25;
   const activeView =
     isAdminView(requestedView) &&
     (requestedView !== "inquiries" || canManageInquiries) &&
@@ -168,21 +273,13 @@ async function AdminDashboard({
     canManageInquiries && activeView === "inquiries";
   const shouldLoadEditors =
     activeView === "site-content" || (activeView === "overview" && isEditor);
-  const shouldLoadMedia =
-    activeView === "media" ||
-    activeView === "site-content" ||
-    activeView === "stories" ||
-    activeView === "partners" ||
-    activeView === "overview";
-  const shouldLoadMediaPicker =
-    activeView === "site-content" ||
-    activeView === "stories" ||
-    activeView === "partners";
+  const shouldLoadTaxonomies =
+    activeView === "stories" || activeView === "taxonomies";
+  const shouldLoadMedia = activeView === "overview";
   const shouldLoadStories = activeView === "stories";
   const shouldLoadStoryStats = activeView === "overview";
   const shouldLoadPartners = activeView === "partners";
-  const shouldLoadActivity =
-    activeView === "activity" || (activeView === "overview" && isEditor);
+  const shouldLoadActivity = activeView === "activity" || activeView === "overview";
   const shouldLoadTeam = canManageTeam && activeView === "team";
   const storyWhere: Prisma.StoryPostWhereInput | undefined = storySearch
     ? {
@@ -190,11 +287,82 @@ async function AdminDashboard({
           { title: { contains: storySearch, mode: "insensitive" } },
           { slug: { contains: storySearch, mode: "insensitive" } },
           { excerpt: { contains: storySearch, mode: "insensitive" } },
-          { category: { contains: storySearch, mode: "insensitive" } },
-          { tags: { has: storySearch } },
+          {
+            category: {
+              is: { name: { contains: storySearch, mode: "insensitive" } },
+            },
+          },
+          {
+            tags: {
+              some: {
+                tag: { name: { contains: storySearch, mode: "insensitive" } },
+              },
+            },
+          },
         ],
       }
     : undefined;
+  const inquiryWhere: Prisma.InquiryWhereInput = {
+    ...(inquiryStatus ? { status: inquiryStatus as "NEW" | "IN_PROGRESS" | "RESOLVED" } : {}),
+    ...(inquirySearch
+      ? {
+          OR: [
+            { name: { contains: inquirySearch, mode: "insensitive" } },
+            { email: { contains: inquirySearch, mode: "insensitive" } },
+            { subject: { contains: inquirySearch, mode: "insensitive" } },
+            { message: { contains: inquirySearch, mode: "insensitive" } },
+            { phone: { contains: inquirySearch, mode: "insensitive" } },
+            { details: { contains: inquirySearch, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const activityFilters: Prisma.AdminAuditLogWhereInput[] = [];
+  if (activitySearch) {
+    const actorSearchFilter: Prisma.AdminAuditLogWhereInput = {
+      actor: {
+        is: {
+          email: { contains: activitySearch, mode: "insensitive" },
+          ...(!isSuperadmin ? { role: { not: "SUPERADMIN" } } : {}),
+        },
+      },
+    };
+    activityFilters.push({
+      OR: [
+        { action: { contains: activitySearch, mode: "insensitive" } },
+        { entity: { contains: activitySearch, mode: "insensitive" } },
+        { entityId: { contains: activitySearch, mode: "insensitive" } },
+        actorSearchFilter,
+      ],
+    });
+  }
+  if (!isSuperadmin) {
+    const visibleEntities = [
+      "site-page",
+      "homepage",
+      "media",
+      "story-post",
+      "partner",
+      "story-category",
+      "story-tag",
+      ...(canManageInquiries ? ["inquiry"] : []),
+    ];
+    const visibleScopes: Prisma.AdminAuditLogWhereInput[] = [
+      { entity: { in: visibleEntities } },
+    ];
+    if (canManageTeam) {
+      visibleScopes.push({
+        AND: [
+          { entity: "admin" },
+          { actor: { is: { role: { not: "SUPERADMIN" } } } },
+        ],
+      });
+    }
+    activityFilters.push({ OR: visibleScopes });
+  }
+  const activityWhere: Prisma.AdminAuditLogWhereInput = {
+    AND: activityFilters,
+  };
   const mediaWhere: Prisma.MediaAssetWhereInput | undefined = mediaSearch
     ? {
         OR: [
@@ -203,27 +371,44 @@ async function AdminDashboard({
         ],
       }
     : undefined;
-  await io();
   const now = new Date();
   const trendStart = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 13),
   );
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const activityStart = new Date(
-    now.getTime() - 30 * 24 * 60 * 60 * 1000,
-  );
-  const [mediaResultCount, storyResultCount] = await Promise.all([
+  const [
+    mediaResultCount,
+    storyResultCount,
+    inquiryResultCount,
+    activityResultCount,
+  ] = await Promise.all([
     activeView === "media"
       ? prisma.mediaAsset.count({ where: mediaWhere })
       : Promise.resolve(0),
     shouldLoadStories
       ? prisma.storyPost.count({ where: storyWhere })
       : Promise.resolve(0),
+    shouldLoadInquiryList
+      ? prisma.inquiry.count({ where: inquiryWhere })
+      : Promise.resolve(0),
+    activeView === "activity"
+      ? prisma.adminAuditLog.count({ where: activityWhere })
+      : Promise.resolve(0),
   ]);
   const storyPageCount = Math.max(1, Math.ceil(storyResultCount / storyPageSize));
   const storyPage = Math.min(requestedStoryPage, storyPageCount);
   const mediaPageCount = Math.max(1, Math.ceil(mediaResultCount / mediaPageSize));
   const mediaPage = Math.min(requestedMediaPage, mediaPageCount);
+  const inquiryPageCount = Math.max(
+    1,
+    Math.ceil(inquiryResultCount / inquiryPageSize),
+  );
+  const inquiryPage = Math.min(requestedInquiryPage, inquiryPageCount);
+  const activityPageCount = Math.max(
+    1,
+    Math.ceil(activityResultCount / activityPageSize),
+  );
+  const activityPage = Math.min(requestedActivityPage, activityPageCount);
 
   const [
     inquiryCounts,
@@ -236,12 +421,13 @@ async function AdminDashboard({
     homeContent,
     totalMediaAssets,
     mediaRows,
-    mediaPickerRows,
     visiblePartnerCount,
     storyRows,
     storyStatusRows,
     dueStoryCount,
     partnerRows,
+    categoryRows,
+    tagRows,
     memberRows,
     activityRows,
   ] = await Promise.all([
@@ -269,8 +455,10 @@ async function AdminDashboard({
       : Promise.resolve([]),
     shouldLoadInquiryList
       ? prisma.inquiry.findMany({
+          where: inquiryWhere,
           orderBy: { createdAt: "desc" },
-          take: 100,
+          skip: (inquiryPage - 1) * inquiryPageSize,
+          take: inquiryPageSize,
           select: {
             id: true,
             name: true,
@@ -311,17 +499,6 @@ async function AdminDashboard({
           },
         })
       : Promise.resolve([]),
-    shouldLoadMediaPicker
-      ? prisma.mediaAsset.findMany({
-          orderBy: { createdAt: "desc" },
-          take: 50,
-          select: {
-            filename: true,
-            originalName: true,
-            contentType: true,
-          },
-        })
-      : Promise.resolve([]),
     activeView === "overview"
       ? prisma.partner.count({ where: { isVisible: true } })
       : Promise.resolve(0),
@@ -338,8 +515,6 @@ async function AdminDashboard({
             excerpt: true,
             body: true,
             type: true,
-            category: true,
-            tags: true,
             imagePath: true,
             imageAlt: true,
             seoTitle: true,
@@ -347,6 +522,16 @@ async function AdminDashboard({
             status: true,
             publishedAt: true,
             updatedAt: true,
+            category: { select: { id: true, name: true, slug: true } },
+            tags: {
+              orderBy: { tag: { name: "asc" } },
+              select: { tag: { select: { id: true, name: true, slug: true } } },
+            },
+            revisions: {
+              orderBy: { createdAt: "desc" },
+              take: 10,
+              select: { id: true, createdAt: true },
+            },
           },
         })
       : Promise.resolve([]),
@@ -377,6 +562,28 @@ async function AdminDashboard({
           },
         })
       : Promise.resolve([]),
+    shouldLoadTaxonomies
+      ? prisma.storyCategory.findMany({
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            _count: { select: { stories: true } },
+          },
+        })
+      : Promise.resolve([]),
+    shouldLoadTaxonomies
+      ? prisma.storyTag.findMany({
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            _count: { select: { stories: true } },
+          },
+        })
+      : Promise.resolve([]),
     shouldLoadTeam
       ? prisma.adminUser.findMany({
           where: isSuperadmin ? {} : { role: { not: "SUPERADMIN" } },
@@ -388,27 +595,31 @@ async function AdminDashboard({
             isActive: true,
             lastLoginAt: true,
             createdAt: true,
+            invitationSentAt: true,
+            invitationAcceptedAt: true,
+            accessTokens: {
+              where: { purpose: "INVITATION", usedAt: null },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { expiresAt: true },
+            },
           },
         })
       : Promise.resolve([]),
     shouldLoadActivity
       ? prisma.adminAuditLog.findMany({
-          where: {
-            createdAt: { gte: activityStart },
-            ...(isSuperadmin
-              ? {}
-              : {
-                  entity: {
-                    in: ["site-page", "homepage", "media", "story-post", "partner"],
-                  },
-                }),
-          },
+          where: activityWhere,
           orderBy: { createdAt: "desc" },
-          take: 8,
+          skip: activeView === "activity"
+            ? (activityPage - 1) * activityPageSize
+            : 0,
+          take: activeView === "activity" ? activityPageSize : 8,
           select: {
             id: true,
             action: true,
             entity: true,
+            entityId: true,
+            metadata: true,
             createdAt: true,
             actor: { select: { email: true, role: true } },
           },
@@ -448,6 +659,7 @@ async function AdminDashboard({
           {
             slug: "homepage",
             label: "Homepage · /",
+            defaultJson: JSON.stringify(defaultHomeCmsContent),
             initialJson: JSON.stringify(
               homeContent.draftContent ?? homeContent.content,
             ),
@@ -464,6 +676,7 @@ async function AdminDashboard({
     ...pageContent.map((page) => ({
       slug: page.slug,
       label: `${page.eyebrow} · /${page.slug}`,
+      defaultJson: JSON.stringify(sitePages[page.slug]),
       initialJson: JSON.stringify(page.draftContent ?? page.content),
       updatedAt: page.updatedAt?.toISOString() ?? null,
       customized: page.isCustomized,
@@ -482,9 +695,9 @@ async function AdminDashboard({
     ...asset,
     createdAt: asset.createdAt.toISOString(),
   }));
-  const mediaPickerAssets: SelectableMediaAsset[] = mediaPickerRows;
   const storyItems: AdminStoryItem[] = storyRows.map((story) => ({
     ...story,
+    tags: story.tags.map(({ tag }) => tag),
     status:
       story.status === "SCHEDULED" &&
       story.publishedAt !== null &&
@@ -493,8 +706,24 @@ async function AdminDashboard({
         : story.status,
     publishedAt: story.publishedAt?.toISOString() ?? null,
     updatedAt: story.updatedAt.toISOString(),
+    revisions: story.revisions.map((revision) => ({
+      id: revision.id,
+      createdAt: revision.createdAt.toISOString(),
+    })),
   }));
   const partners: AdminPartner[] = partnerRows;
+  const categories: TaxonomyItem[] = categoryRows.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    usageCount: category._count.stories,
+  }));
+  const tags: TaxonomyItem[] = tagRows.map((tag) => ({
+    id: tag.id,
+    name: tag.name,
+    slug: tag.slug,
+    usageCount: tag._count.stories,
+  }));
   const storyCounts = {
     DRAFT: storyStatusRows.find((row) => row.status === "DRAFT")?._count._all ?? 0,
     SCHEDULED: Math.max(
@@ -512,6 +741,11 @@ async function AdminDashboard({
     ...member,
     createdAt: member.createdAt.toISOString(),
     lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
+    invitationSentAt: member.invitationSentAt?.toISOString() ?? null,
+    invitationAcceptedAt: member.invitationAcceptedAt?.toISOString() ?? null,
+    invitationExpiresAt: member.accessTokens[0]?.expiresAt.toISOString() ?? null,
+    invitationExpired:
+      !member.accessTokens[0] || member.accessTokens[0].expiresAt <= now,
   }));
 
   return (
@@ -773,7 +1007,7 @@ async function AdminDashboard({
                     <p className={styles.panelEyebrow}>CUSTOMER MESSAGES</p>
                     <h2>
                       Inquiries{" "}
-                      <span className={styles.headingCount}>{totalInquiries}</span>
+                      <span className={styles.headingCount}>{inquiryResultCount}</span>
                     </h2>
                     <p className={styles.panelDescription}>
                       Review requests, contact the sender, and update follow-up
@@ -787,7 +1021,14 @@ async function AdminDashboard({
                     Open team inbox <span aria-hidden="true">↗</span>
                   </a>
                 </div>
-                <InquiryTable inquiries={inquiries} />
+                <InquiryTable
+                  currentPage={inquiryPage}
+                  inquiries={inquiries}
+                  pageCount={inquiryPageCount}
+                  searchTerm={inquirySearch}
+                  statusFilter={inquiryStatus}
+                  totalCount={inquiryResultCount}
+                />
               </section>
             )}
 
@@ -807,7 +1048,6 @@ async function AdminDashboard({
                   </span>
                 </div>
                 <JsonDocumentEditor
-                  mediaAssets={mediaPickerAssets}
                   pages={editors}
                 />
               </section>
@@ -842,13 +1082,30 @@ async function AdminDashboard({
                   </Link>
                 </div>
                 <StoryManager
+                  categories={categories}
                   currentPage={storyPage}
-                  mediaAssets={mediaPickerAssets}
                   pageCount={storyPageCount}
                   searchTerm={storySearch}
                   stories={storyItems}
+                  tags={tags}
                   totalCount={storyResultCount}
                 />
+              </section>
+            )}
+
+            {activeView === "taxonomies" && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>EDITORIAL TAXONOMY</p>
+                    <h2>Categories and topics</h2>
+                    <p className={styles.panelDescription}>
+                      Manage the categories and topics used by stories and
+                      public filters. Deleting a category with stories is blocked.
+                    </p>
+                  </div>
+                </div>
+                <StoryTaxonomyManager categories={categories} tags={tags} />
               </section>
             )}
 
@@ -867,10 +1124,7 @@ async function AdminDashboard({
                     {partners.filter((partner) => partner.isVisible).length} visible
                   </span>
                 </div>
-                <PartnerManager
-                  mediaAssets={mediaPickerAssets}
-                  partners={partners}
-                />
+                <PartnerManager partners={partners} />
               </section>
             )}
 
@@ -922,8 +1176,29 @@ async function AdminDashboard({
                   <div>
                     <p className={styles.panelEyebrow}>AUDIT TRAIL</p>
                     <h2>Recent activity</h2>
+                    <p className={styles.panelDescription}>
+                      {activityResultCount} matching events, with the actor,
+                      action, and affected record.
+                    </p>
                   </div>
                 </div>
+                <form className={styles.tableTools} action="/admin" method="get">
+                  <input type="hidden" name="view" value="activity" />
+                  <label className={styles.searchField}>
+                    <span className={styles.srOnly}>Search activity</span>
+                    <input
+                      autoComplete="off"
+                      id="activity-search"
+                      name="activitySearch"
+                      placeholder="Search action, user, or record"
+                      type="search"
+                      defaultValue={activitySearch}
+                    />
+                  </label>
+                  <button className={styles.secondaryButton} type="submit">
+                    Search
+                  </button>
+                </form>
                 {activityRows.length === 0 ? (
                   <p className={styles.emptyState}>
                     Admin changes will appear here as they happen.
@@ -942,17 +1217,23 @@ async function AdminDashboard({
                             activity.actor?.role === "SUPERADMIN"
                               ? "Team member"
                               : activity.actor?.email ?? "Former admin"}{" "}
-                            ·{" "}
-                            {activity.entity}
+                            · {activity.entity} ·{" "}
+                            {activityTarget(activity.metadata, activity.entityId)}
                           </small>
                         </span>
                         <time dateTime={activity.createdAt.toISOString()}>
-                          {activity.createdAt.toLocaleDateString("en-IN")}
+                          {activity.createdAt.toLocaleString("en-IN")}
                         </time>
                       </li>
                     ))}
                   </ul>
                 )}
+                <AdminPagination
+                  currentPage={activityPage}
+                  pageCount={activityPageCount}
+                  query={{ activitySearch, view: "activity" }}
+                  totalCount={activityResultCount}
+                />
               </section>
             )}
 

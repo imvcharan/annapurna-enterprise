@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import StoryArticle from "@/components/site/story-article";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
-import { getPublicStoryBySlug } from "@/lib/stories";
+import {
+  getPublicStoryBySlug,
+  getPublicStoryRedirect,
+} from "@/lib/stories";
 
 type StoryRouteProps = {
   params: Promise<{ slug: string }>;
@@ -16,6 +19,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const story = await getPublicStoryBySlug(slug);
   if (!story) {
+    const redirect = await getPublicStoryRedirect(slug);
+    if (redirect) {
+      return {
+        alternates: { canonical: `/stories/${redirect.toSlug}` },
+        robots: { index: false, follow: true },
+      };
+    }
     return {
       title: "Story not found",
       robots: { index: false, follow: false },
@@ -58,6 +68,10 @@ async function StoryContent({ params }: StoryRouteProps) {
   const { slug } = await params;
   const story = await getPublicStoryBySlug(slug);
   if (!story) {
+    const redirect = await getPublicStoryRedirect(slug);
+    if (redirect) {
+      permanentRedirect(`/stories/${redirect.toSlug}`);
+    }
     notFound();
   }
 

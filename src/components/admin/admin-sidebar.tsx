@@ -9,6 +9,7 @@ type AdminView =
   | "inquiries"
   | "site-content"
   | "stories"
+  | "taxonomies"
   | "partners"
   | "media"
   | "activity"
@@ -147,6 +148,14 @@ export default function AdminSidebar({
           onClick={closeMenu}
         >
           <span aria-hidden="true">▧</span> Stories &amp; news
+        </Link>
+        <Link
+          aria-current={activeView === "taxonomies" ? "page" : undefined}
+          className={linkClass("taxonomies")}
+          href="/admin?view=taxonomies"
+          onClick={closeMenu}
+        >
+          <span aria-hidden="true">#</span> Categories &amp; topics
         </Link>
         <Link
           aria-current={activeView === "partners" ? "page" : undefined}

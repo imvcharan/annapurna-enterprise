@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireContentEditor } from "@/lib/admin-session";
 import {
+  defaultHomeCmsContent,
   getHomeCmsContentForAdmin,
   homeCmsSchema,
   toHomeCmsJson,
@@ -17,6 +18,7 @@ import {
 import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
 import { sitePages } from "@/lib/site-pages";
+import { defaultSiteContent } from "@/lib/site-content";
 
 const pageSlugSchema = z.string().min(1).max(120);
 
@@ -318,4 +320,103 @@ export async function restoreCmsRevision(
     );
     return { error: "We couldn't restore this version. Please try again." };
   }
+}
+
+export async function resetCmsPage(
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const admin = await requireContentEditor();
+  const slug = pageSlugSchema.safeParse(formData.get("slug"));
+  if (!slug.success) {
+    return { error: "Choose an existing page to reset." };
+  }
+
+  const isHomepage = slug.data === "homepage";
+  if (!isHomepage && !isExistingSitePage(slug.data)) {
+    return { error: "Choose an existing page to reset." };
+  }
+  const documentKey = isHomepage ? "homepage:content" : `page:${slug.data}`;
+  const defaultContent = isHomepage
+    ? toHomeCmsJson(defaultHomeCmsContent)
+    : toCmsJson(sitePages[slug.data]);
+  const currentHomepage = isHomepage
+    ? await getHomeCmsContentForAdmin()
+    : null;
+  const legacyDefaults = isHomepage ? defaultSiteContent : null;
+
+  try {
+    await prisma.$transaction(
+      async (transaction) => {
+        const document = await transaction.cmsDocument.findUnique({
+          where: { key: documentKey },
+          select: { content: true },
+        });
+        const currentContent =
+          document?.content ??
+          (currentHomepage
+            ? toHomeCmsJson(currentHomepage.content)
+            : defaultContent);
+
+        if (document) {
+          await transaction.cmsRevision.create({
+            data: {
+              documentKey,
+              content: currentContent,
+              actorId: admin.id,
+            },
+          });
+        } else {
+          await transaction.cmsDocument.create({
+            data: {
+              key: documentKey,
+              content: currentContent,
+              updatedById: admin.id,
+            },
+          });
+          await transaction.cmsRevision.create({
+            data: {
+              documentKey,
+              content: currentContent,
+              actorId: admin.id,
+            },
+          });
+        }
+
+        await transaction.cmsDocument.update({
+          where: { key: documentKey },
+          data: {
+            content: defaultContent,
+            draftContent: Prisma.DbNull,
+            updatedById: admin.id,
+          },
+        });
+        if (legacyDefaults) {
+          await transaction.siteContent.upsert({
+            where: { id: "homepage" },
+            create: { id: "homepage", ...legacyDefaults },
+            update: legacyDefaults,
+          });
+        }
+        await transaction.adminAuditLog.create({
+          data: {
+            actorId: admin.id,
+            action: "content.page.reset",
+            entity: isHomepage ? "homepage" : "site-page",
+            entityId: slug.data,
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    console.error(
+      `CMS page "${slug.data}" could not be reset.`,
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return { error: "We couldn't reset this page. Please try again." };
+  }
+
+  revalidateCmsPage(slug.data);
+  return { success: "Page reset to its built-in content." };
 }

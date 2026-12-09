@@ -44,20 +44,34 @@ enum StoryType {
 }
 
 model AdminUser {
-  id             String             @id @default(cuid())
-  email          String             @unique
-  passwordHash   String
-  role           AdminRole          @default(SUPERADMIN)
-  isActive       Boolean            @default(true)
-  sessionVersion Int                @default(0)
-  lastLoginAt    DateTime?
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  accessTokens   AdminAccessToken[]
-  documents      CmsDocument[]
-  cmsRevisions   CmsRevision[]
-  auditLogs      AdminAuditLog[]
-  mediaAssets    MediaAsset[]
+  id                   String             @id @default(cuid())
+  email                String             @unique
+  passwordHash         String
+  role                 AdminRole          @default(SUPERADMIN)
+  isActive             Boolean            @default(true)
+  invitationSentAt     DateTime?
+  invitationAcceptedAt DateTime?
+  sessionVersion       Int                @default(0)
+  lastLoginAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  accessTokens         AdminAccessToken[]
+  documents            CmsDocument[]
+  cmsRevisions         CmsRevision[]
+  storyRevisions       StoryRevision[]
+  storyRedirects       StoryRedirect[]
+  auditLogs            AdminAuditLog[]
+  mediaAssets          MediaAsset[]
+}
+
+model AdminLoginAttempt {
+  key             String    @id
+  attempts        Int       @default(0)
+  windowStartedAt DateTime  @default(now())
+  lockedUntil     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@index([lockedUntil])
 }
 
 model AdminAccessToken {
@@ -153,25 +167,85 @@ model MediaAsset {
 }
 
 model StoryPost {
-  id             String      @id @default(cuid())
+  id             String          @id @default(cuid())
   title          String
-  slug           String      @unique
-  excerpt        String      @db.VarChar(500)
-  body           String      @db.Text
-  type           StoryType   @default(NEWS)
-  category       String?
-  tags           String[]    @default([])
+  slug           String          @unique
+  excerpt        String          @db.VarChar(500)
+  body           String          @db.Text
+  type           StoryType       @default(NEWS)
+  categoryId     String?
   imagePath      String?
   imageAlt       String?
   seoTitle       String?
   seoDescription String?
-  status         StoryStatus @default(DRAFT)
+  status         StoryStatus     @default(DRAFT)
   publishedAt    DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  category       StoryCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags           StoryPostTag[]
+  revisions      StoryRevision[]
 
   @@index([status, publishedAt])
   @@index([type, status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+}
+
+model StoryCategory {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  slug      String      @unique
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  stories   StoryPost[]
+
+  @@index([sortOrder, name])
+}
+
+model StoryTag {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  slug      String         @unique
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  stories   StoryPostTag[]
+
+  @@index([name])
+}
+
+model StoryPostTag {
+  storyPostId String
+  tagId       String
+  storyPost   StoryPost @relation(fields: [storyPostId], references: [id], onDelete: Cascade)
+  tag         StoryTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([storyPostId, tagId])
+  @@index([tagId, storyPostId])
+}
+
+model StoryRevision {
+  id        String     @id @default(cuid())
+  storyId   String?
+  slug      String
+  snapshot  Json
+  actorId   String?
+  createdAt DateTime   @default(now())
+  story     StoryPost? @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  actor     AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([storyId, createdAt])
+  @@index([slug, createdAt])
+}
+
+model StoryRedirect {
+  fromSlug  String     @id
+  toSlug    String
+  actorId   String?
+  createdAt DateTime   @default(now())
+  actor     AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([toSlug])
 }
 
 model Partner {

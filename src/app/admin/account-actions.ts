@@ -203,6 +203,9 @@ export async function completeAdminPasswordReset(
         data: {
           passwordHash,
           sessionVersion: { increment: 1 },
+          ...(accessToken.purpose === "INVITATION"
+            ? { invitationAcceptedAt: now }
+            : {}),
         },
       });
       await transaction.adminAccessToken.updateMany({
@@ -215,7 +218,10 @@ export async function completeAdminPasswordReset(
       await transaction.adminAuditLog.create({
         data: {
           actorId: accessToken.adminUserId,
-          action: "auth.password.reset",
+          action:
+            accessToken.purpose === "INVITATION"
+              ? "admin.invite.accept"
+              : "auth.password.reset",
           entity: "admin",
           entityId: accessToken.adminUserId,
         },
@@ -330,6 +336,7 @@ export async function inviteAdmin(
 
   const inviteToken = randomBytes(32).toString("base64url");
   const temporaryPassword = randomBytes(48).toString("base64url");
+  const invitationSentAt = new Date();
   let invitedUserId: string;
 
   try {
@@ -341,6 +348,7 @@ export async function inviteAdmin(
           data: {
             role: parsed.data.role,
             isActive: true,
+            invitationSentAt,
             sessionVersion: { increment: 1 },
           },
         });
@@ -370,7 +378,7 @@ export async function inviteAdmin(
             action: "admin.invite.resend",
             entity: "admin",
             entityId: existing.id,
-            metadata: { role: parsed.data.role },
+            metadata: { role: parsed.data.role, email: parsed.data.email },
           },
         });
       });
@@ -382,6 +390,7 @@ export async function inviteAdmin(
             passwordHash: await hash(temporaryPassword, 12),
             role: parsed.data.role,
             isActive: true,
+            invitationSentAt,
           },
           select: { id: true },
         });
@@ -400,7 +409,7 @@ export async function inviteAdmin(
             action: "admin.invite.create",
             entity: "admin",
             entityId: createdUser.id,
-            metadata: { role: parsed.data.role },
+            metadata: { role: parsed.data.role, email: parsed.data.email },
           },
         });
         return createdUser;
@@ -475,6 +484,153 @@ export async function inviteAdmin(
   };
 }
 
+export async function resendAdminInvitation(
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await requireAccountManager();
+  const id = accountIdSchema.safeParse(formData.get("id"));
+  if (!id.success) {
+    return { error: "Choose a valid admin account." };
+  }
+
+  const target = await prisma.adminUser.findUnique({
+    where: { id: id.data },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      isActive: true,
+      invitationAcceptedAt: true,
+    },
+  });
+  if (!target || target.role === "SUPERADMIN") {
+    return { error: "That invitation is unavailable." };
+  }
+  if (!target.isActive || target.invitationAcceptedAt) {
+    return { error: "Only an active, unaccepted invitation can be resent." };
+  }
+
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const recentInvitations = await prisma.adminAccessToken.count({
+    where: {
+      adminUserId: target.id,
+      purpose: "INVITATION",
+      createdAt: { gte: hourAgo },
+    },
+  });
+  if (recentInvitations >= 3) {
+    return { error: "This invitation has reached its resend limit. Try again later." };
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const now = new Date();
+  try {
+    await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.adminUser.updateMany({
+        where: {
+          id: target.id,
+          isActive: true,
+          invitationAcceptedAt: null,
+        },
+        data: { invitationSentAt: now },
+      });
+      if (updated.count !== 1) {
+        throw new Error("The invitation state changed before it could be resent.");
+      }
+      await transaction.adminAccessToken.updateMany({
+        where: {
+          adminUserId: target.id,
+          purpose: "INVITATION",
+          usedAt: null,
+        },
+        data: { usedAt: now },
+      });
+      await transaction.adminAccessToken.create({
+        data: {
+          adminUserId: target.id,
+          tokenHash: hashAccessToken(token),
+          purpose: "INVITATION",
+          expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+        },
+      });
+      await transaction.adminAuditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "admin.invite.resend",
+          entity: "admin",
+          entityId: target.id,
+          metadata: { role: target.role, email: target.email },
+        },
+      });
+    });
+  } catch (error) {
+    console.error(
+      "Admin invitation could not be resent.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return { error: "We couldn't resend this invitation. Please try again." };
+  }
+
+  try {
+    await sendSmtpEmail({
+      to: target.email,
+      subject: "You have been invited to Annapurna admin",
+      text: [
+        "You have been invited to manage the Annapurna Enterprises website.",
+        `Assigned role: ${target.role === "ADMIN" ? "Admin" : "Editor"}.`,
+        "",
+        "Set your password within 24 hours:",
+        accessLink(token),
+      ].join("\n"),
+    });
+  } catch (error) {
+    try {
+      await prisma.$transaction([
+        prisma.adminUser.update({
+          where: { id: target.id },
+          data: { isActive: false, sessionVersion: { increment: 1 } },
+        }),
+        prisma.adminAccessToken.updateMany({
+          where: {
+            adminUserId: target.id,
+            purpose: "INVITATION",
+            usedAt: null,
+          },
+          data: { usedAt: new Date() },
+        }),
+        prisma.adminAuditLog.create({
+          data: {
+            actorId: actor.id,
+            action: "admin.invite.delivery_failed",
+            entity: "admin",
+            entityId: target.id,
+          },
+        }),
+      ]);
+    } catch (cleanupError) {
+      console.error(
+        "Failed to deactivate an admin account after invitation delivery failed.",
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : "Unknown error",
+      );
+    }
+    console.error(
+      "Admin invitation email could not be resent.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    revalidatePath("/admin");
+    return {
+      error:
+        "The invitation email could not be delivered. The account was disabled; check email configuration and try again.",
+    };
+  }
+
+  revalidatePath("/admin");
+  return { success: `Invitation resent to ${target.email}.` };
+}
+
 export async function updateAdminRole(
   _previousState: FormState,
   formData: FormData,
@@ -490,7 +646,7 @@ export async function updateAdminRole(
 
   const target = await prisma.adminUser.findUnique({
     where: { id: parsed.data.id },
-    select: { id: true, role: true, isActive: true },
+    select: { id: true, email: true, role: true, isActive: true },
   });
   if (!target) {
     return { error: "That admin account no longer exists." };
@@ -519,7 +675,7 @@ export async function updateAdminRole(
           action: "admin.role.update",
           entity: "admin",
           entityId: target.id,
-          metadata: { from: target.role, to: parsed.data.role },
+          metadata: { email: target.email, from: target.role, to: parsed.data.role },
         },
       }),
     ]);
@@ -550,7 +706,7 @@ export async function deactivateAdmin(
 
   const target = await prisma.adminUser.findUnique({
     where: { id: id.data },
-    select: { id: true, role: true, isActive: true },
+    select: { id: true, email: true, role: true, isActive: true },
   });
   if (!target) {
     return { error: "That admin account no longer exists." };
@@ -584,6 +740,7 @@ export async function deactivateAdmin(
           action: "admin.account.deactivate",
           entity: "admin",
           entityId: target.id,
+          metadata: { email: target.email, role: target.role },
         },
       }),
     ]);

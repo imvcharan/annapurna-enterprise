@@ -6,9 +6,7 @@ import {
   deletePartner,
   savePartner,
 } from "@/app/admin/partner-actions";
-import MediaPathPicker, {
-  type SelectableMediaAsset,
-} from "@/components/admin/media-path-picker";
+import MediaPathPicker from "@/components/admin/media-path-picker";
 import type { FormState } from "@/lib/form-state";
 import type { PartnerLogo } from "@/lib/partner-data";
 import styles from "@/app/admin/admin.module.css";
@@ -21,12 +19,10 @@ export type AdminPartner = PartnerLogo & {
 
 function PartnerForm({
   partner,
-  mediaAssets,
   nextSortOrder,
   onBack,
 }: {
   partner: AdminPartner | null;
-  mediaAssets: SelectableMediaAsset[];
   nextSortOrder: number;
   onBack: () => void;
 }) {
@@ -81,7 +77,6 @@ function PartnerForm({
         <div className={styles.jsonField}>
           <span>Logo image</span>
           <MediaPathPicker
-            assets={mediaAssets}
             label="Partner logo path"
             onChange={setImagePath}
             value={imagePath}
@@ -152,10 +147,8 @@ function RemovePartnerButton({ partnerId }: { partnerId: string }) {
 
 export default function PartnerManager({
   partners,
-  mediaAssets,
 }: {
   partners: AdminPartner[];
-  mediaAssets: SelectableMediaAsset[];
 }) {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -169,7 +162,6 @@ export default function PartnerManager({
     return (
       <PartnerForm
         key={selectedPartner?.id ?? "new-partner"}
-        mediaAssets={mediaAssets}
         nextSortOrder={
           partners.reduce(
             (highest, partner) => Math.max(highest, partner.sortOrder),
