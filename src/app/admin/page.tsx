@@ -19,11 +19,21 @@ import JsonDocumentEditor, {
 import MediaLibrary, {
   type MediaAssetItem,
 } from "@/components/admin/media-library";
+import PartnerManager, {
+  type AdminPartner,
+} from "@/components/admin/partner-manager";
 import OwnPasswordForm from "@/components/admin/own-password-form";
+import StoryManager, {
+  type AdminStoryItem,
+} from "@/components/admin/story-manager";
+import type { SelectableMediaAsset } from "@/components/admin/media-path-picker";
 import { requireAdmin } from "@/lib/admin-session";
+import { Prisma } from "@prisma/client";
 import { getHomeCmsContentForAdmin } from "@/lib/home-cms";
 import { getSitePagesForAdmin } from "@/lib/site-cms";
+import type { StoryStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { sitePages } from "@/lib/site-pages";
 import styles from "./admin.module.css";
 
 type StatusCounts = {
@@ -35,7 +45,9 @@ type StatusCounts = {
 const adminViewLabels = {
   overview: "Overview",
   inquiries: "Inquiries",
-  "site-content": "Site content",
+  "site-content": "Pages",
+  stories: "Stories & news",
+  partners: "Partners",
   media: "Media library",
   activity: "Activity",
   team: "Team access",
@@ -81,6 +93,11 @@ function actionLabel(action: string) {
     "content.update": "Updated homepage hero",
     "content.homepage.update": "Published homepage content",
     "content.page.update": "Published a site page",
+    "story.create": "Created a story",
+    "story.update": "Updated a story",
+    "partner.create": "Added a partner",
+    "partner.update": "Updated a partner",
+    "partner.delete": "Removed a partner",
     "inquiry.status.update": "Updated inquiry status",
     "media.upload": "Uploaded an image",
     "admin.invite.create": "Invited an admin",
@@ -103,14 +120,41 @@ function formatDay(date: Date) {
 async function AdminDashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    page?: string | string[];
+    storyPage?: string | string[];
+    storySearch?: string | string[];
+    mediaSearch?: string | string[];
+  }>;
 }) {
   const admin = await requireAdmin();
   const canManageInquiries = admin.role !== "EDITOR";
   const canManageTeam = admin.role !== "EDITOR";
   const isSuperadmin = admin.role === "SUPERADMIN";
-  const { view: viewParam } = await searchParams;
+  const {
+    view: viewParam,
+    page: mediaPageParam,
+    storyPage: storyPageParam,
+    storySearch: storySearchParam,
+    mediaSearch: mediaSearchParam,
+  } = await searchParams;
   const requestedView = Array.isArray(viewParam) ? "" : viewParam ?? "overview";
+  const parsePage = (value: string | string[] | undefined) => {
+    const raw = Array.isArray(value) ? "" : value ?? "";
+    const page = Number.parseInt(raw, 10);
+    return Number.isSafeInteger(page) && page > 0 ? page : 1;
+  };
+  const requestedMediaPage = parsePage(mediaPageParam);
+  const requestedStoryPage = parsePage(storyPageParam);
+  const storySearch = (Array.isArray(storySearchParam) ? "" : storySearchParam ?? "")
+    .trim()
+    .slice(0, 100);
+  const mediaSearch = (Array.isArray(mediaSearchParam) ? "" : mediaSearchParam ?? "")
+    .trim()
+    .slice(0, 100);
+  const storyPageSize = 25;
+  const mediaPageSize = 30;
   const activeView =
     isAdminView(requestedView) &&
     (requestedView !== "inquiries" || canManageInquiries) &&
@@ -125,10 +169,40 @@ async function AdminDashboard({
   const shouldLoadEditors =
     activeView === "site-content" || (activeView === "overview" && isEditor);
   const shouldLoadMedia =
-    activeView === "media" || (activeView === "overview" && isEditor);
+    activeView === "media" ||
+    activeView === "site-content" ||
+    activeView === "stories" ||
+    activeView === "partners" ||
+    activeView === "overview";
+  const shouldLoadMediaPicker =
+    activeView === "site-content" ||
+    activeView === "stories" ||
+    activeView === "partners";
+  const shouldLoadStories = activeView === "stories";
+  const shouldLoadStoryStats = activeView === "overview";
+  const shouldLoadPartners = activeView === "partners";
   const shouldLoadActivity =
     activeView === "activity" || (activeView === "overview" && isEditor);
   const shouldLoadTeam = canManageTeam && activeView === "team";
+  const storyWhere: Prisma.StoryPostWhereInput | undefined = storySearch
+    ? {
+        OR: [
+          { title: { contains: storySearch, mode: "insensitive" } },
+          { slug: { contains: storySearch, mode: "insensitive" } },
+          { excerpt: { contains: storySearch, mode: "insensitive" } },
+          { category: { contains: storySearch, mode: "insensitive" } },
+          { tags: { has: storySearch } },
+        ],
+      }
+    : undefined;
+  const mediaWhere: Prisma.MediaAssetWhereInput | undefined = mediaSearch
+    ? {
+        OR: [
+          { originalName: { contains: mediaSearch, mode: "insensitive" } },
+          { filename: { contains: mediaSearch, mode: "insensitive" } },
+        ],
+      }
+    : undefined;
   await io();
   const now = new Date();
   const trendStart = new Date(
@@ -138,6 +212,18 @@ async function AdminDashboard({
   const activityStart = new Date(
     now.getTime() - 30 * 24 * 60 * 60 * 1000,
   );
+  const [mediaResultCount, storyResultCount] = await Promise.all([
+    activeView === "media"
+      ? prisma.mediaAsset.count({ where: mediaWhere })
+      : Promise.resolve(0),
+    shouldLoadStories
+      ? prisma.storyPost.count({ where: storyWhere })
+      : Promise.resolve(0),
+  ]);
+  const storyPageCount = Math.max(1, Math.ceil(storyResultCount / storyPageSize));
+  const storyPage = Math.min(requestedStoryPage, storyPageCount);
+  const mediaPageCount = Math.max(1, Math.ceil(mediaResultCount / mediaPageSize));
+  const mediaPage = Math.min(requestedMediaPage, mediaPageCount);
 
   const [
     inquiryCounts,
@@ -150,6 +236,12 @@ async function AdminDashboard({
     homeContent,
     totalMediaAssets,
     mediaRows,
+    mediaPickerRows,
+    visiblePartnerCount,
+    storyRows,
+    storyStatusRows,
+    dueStoryCount,
+    partnerRows,
     memberRows,
     activityRows,
   ] = await Promise.all([
@@ -205,8 +297,10 @@ async function AdminDashboard({
     shouldLoadMedia ? prisma.mediaAsset.count() : Promise.resolve(0),
     activeView === "media"
       ? prisma.mediaAsset.findMany({
+          where: mediaWhere,
           orderBy: { createdAt: "desc" },
-          take: 30,
+          skip: (mediaPage - 1) * mediaPageSize,
+          take: mediaPageSize,
           select: {
             id: true,
             filename: true,
@@ -214,6 +308,72 @@ async function AdminDashboard({
             contentType: true,
             sizeBytes: true,
             createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    shouldLoadMediaPicker
+      ? prisma.mediaAsset.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          select: {
+            filename: true,
+            originalName: true,
+            contentType: true,
+          },
+        })
+      : Promise.resolve([]),
+    activeView === "overview"
+      ? prisma.partner.count({ where: { isVisible: true } })
+      : Promise.resolve(0),
+    shouldLoadStories
+      ? prisma.storyPost.findMany({
+          where: storyWhere,
+          orderBy: { updatedAt: "desc" },
+          skip: (storyPage - 1) * storyPageSize,
+          take: storyPageSize,
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            excerpt: true,
+            body: true,
+            type: true,
+            category: true,
+            tags: true,
+            imagePath: true,
+            imageAlt: true,
+            seoTitle: true,
+            seoDescription: true,
+            status: true,
+            publishedAt: true,
+            updatedAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    shouldLoadStoryStats
+      ? prisma.storyPost.groupBy({
+          by: ["status"],
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+    shouldLoadStoryStats
+      ? prisma.storyPost.count({
+          where: {
+            status: "SCHEDULED",
+            publishedAt: { lte: now },
+          },
+        })
+      : Promise.resolve(0),
+    shouldLoadPartners
+      ? prisma.partner.findMany({
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            logoPath: true,
+            websiteUrl: true,
+            sortOrder: true,
+            isVisible: true,
           },
         })
       : Promise.resolve([]),
@@ -237,7 +397,11 @@ async function AdminDashboard({
             createdAt: { gte: activityStart },
             ...(isSuperadmin
               ? {}
-              : { entity: { in: ["site-page", "homepage", "media"] } }),
+              : {
+                  entity: {
+                    in: ["site-page", "homepage", "media", "story-post", "partner"],
+                  },
+                }),
           },
           orderBy: { createdAt: "desc" },
           take: 8,
@@ -284,18 +448,30 @@ async function AdminDashboard({
           {
             slug: "homepage",
             label: "Homepage · /",
-            initialJson: JSON.stringify(homeContent.content),
+            initialJson: JSON.stringify(
+              homeContent.draftContent ?? homeContent.content,
+            ),
             updatedAt: homeContent.updatedAt?.toISOString() ?? null,
             customized: homeContent.customized,
+            hasDraft: Boolean(homeContent.draftContent),
+            revisions: homeContent.revisions.map((revision) => ({
+              id: revision.id,
+              createdAt: revision.createdAt.toISOString(),
+            })),
           },
         ]
       : []),
     ...pageContent.map((page) => ({
       slug: page.slug,
       label: `${page.eyebrow} · /${page.slug}`,
-      initialJson: JSON.stringify(page.content),
+      initialJson: JSON.stringify(page.draftContent ?? page.content),
       updatedAt: page.updatedAt?.toISOString() ?? null,
       customized: page.isCustomized,
+      hasDraft: Boolean(page.draftContent),
+      revisions: page.revisions.map((revision) => ({
+        id: revision.id,
+        createdAt: revision.createdAt.toISOString(),
+      })),
     })),
   ];
   const inquiries: AdminInquiry[] = inquiryRows.map((inquiry) => ({
@@ -306,6 +482,32 @@ async function AdminDashboard({
     ...asset,
     createdAt: asset.createdAt.toISOString(),
   }));
+  const mediaPickerAssets: SelectableMediaAsset[] = mediaPickerRows;
+  const storyItems: AdminStoryItem[] = storyRows.map((story) => ({
+    ...story,
+    status:
+      story.status === "SCHEDULED" &&
+      story.publishedAt !== null &&
+      story.publishedAt <= now
+        ? "PUBLISHED"
+        : story.status,
+    publishedAt: story.publishedAt?.toISOString() ?? null,
+    updatedAt: story.updatedAt.toISOString(),
+  }));
+  const partners: AdminPartner[] = partnerRows;
+  const storyCounts = {
+    DRAFT: storyStatusRows.find((row) => row.status === "DRAFT")?._count._all ?? 0,
+    SCHEDULED: Math.max(
+      0,
+      (storyStatusRows.find((row) => row.status === "SCHEDULED")?._count._all ??
+        0) - dueStoryCount,
+    ),
+    PUBLISHED:
+      (storyStatusRows.find((row) => row.status === "PUBLISHED")?._count._all ??
+        0) + dueStoryCount,
+    ARCHIVED:
+      storyStatusRows.find((row) => row.status === "ARCHIVED")?._count._all ?? 0,
+  } satisfies Record<StoryStatus, number>;
   const members: AdminMember[] = memberRows.map((member) => ({
     ...member,
     createdAt: member.createdAt.toISOString(),
@@ -499,6 +701,68 @@ async function AdminDashboard({
                     </div>
                   </article>
                 </section>
+
+                <section className={styles.contentWorkspace}>
+                  <div className={styles.panelHeading}>
+                    <div>
+                      <p className={styles.panelEyebrow}>CONTENT WORKSPACE</p>
+                      <h2>Manage your website</h2>
+                      <p className={styles.panelDescription}>
+                        Jump straight to pages, editorial content, partners, or
+                        uploaded media.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.contentActionGrid}>
+                    <Link
+                      className={styles.contentActionCard}
+                      href="/admin?view=site-content"
+                    >
+                      <span className={styles.contentActionIcon} aria-hidden="true">
+                        ▤
+                      </span>
+                      <strong>Website pages</strong>
+                      <small>{Object.keys(sitePages).length + 1} editable pages</small>
+                      <span className={styles.contentActionLink}>Manage pages →</span>
+                    </Link>
+                    <Link
+                      className={styles.contentActionCard}
+                      href="/admin?view=stories"
+                    >
+                      <span className={styles.contentActionIcon} aria-hidden="true">
+                        ▧
+                      </span>
+                      <strong>Stories &amp; news</strong>
+                      <small>
+                        {storyCounts.DRAFT} drafts · {storyCounts.SCHEDULED} scheduled ·{" "}
+                        {storyCounts.PUBLISHED} published
+                      </small>
+                      <span className={styles.contentActionLink}>Open newsroom →</span>
+                    </Link>
+                    <Link
+                      className={styles.contentActionCard}
+                      href="/admin?view=partners"
+                    >
+                      <span className={styles.contentActionIcon} aria-hidden="true">
+                        ◉
+                      </span>
+                      <strong>Partner directory</strong>
+                      <small>{visiblePartnerCount} visible in the carousel</small>
+                      <span className={styles.contentActionLink}>Manage partners →</span>
+                    </Link>
+                    <Link
+                      className={styles.contentActionCard}
+                      href="/admin?view=media"
+                    >
+                      <span className={styles.contentActionIcon} aria-hidden="true">
+                        ▣
+                      </span>
+                      <strong>Media library</strong>
+                      <small>{totalMediaAssets} uploaded images</small>
+                      <span className={styles.contentActionLink}>Browse media →</span>
+                    </Link>
+                  </div>
+                </section>
               </>
             )}
 
@@ -532,17 +796,81 @@ async function AdminDashboard({
                 <div className={styles.panelHeading}>
                   <div>
                     <p className={styles.panelEyebrow}>CONTENT STUDIO</p>
-                    <h2>Manage your website</h2>
+                    <h2>Website pages</h2>
                     <p className={styles.panelDescription}>
                       Edit page copy, section order, cards, links, images, and
-                      SEO. Saving publishes immediately.
+                      SEO. Save a private draft, preview it, then publish when ready.
                     </p>
                   </div>
                   <span className={styles.publishedCount}>
                     {editors.length} pages
                   </span>
                 </div>
-                <JsonDocumentEditor pages={editors} />
+                <JsonDocumentEditor
+                  mediaAssets={mediaPickerAssets}
+                  pages={editors}
+                />
+              </section>
+            )}
+
+            {activeView === "stories" && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>EDITORIAL WORKSPACE</p>
+                    <h2>Stories &amp; news</h2>
+                    <p className={styles.panelDescription}>
+                      Draft privately, preview safely, schedule a release, or
+                      publish a story when it is ready.
+                    </p>
+                    <p className={styles.legacyContentNotice}>
+                      Existing impact articles keep their original URLs and are
+                      still managed under Website pages.{" "}
+                      <Link href="/admin?view=site-content">
+                        Open the page manager
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                  <Link
+                    className={styles.inlineLink}
+                    href="/stories"
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    View public stories <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
+                <StoryManager
+                  currentPage={storyPage}
+                  mediaAssets={mediaPickerAssets}
+                  pageCount={storyPageCount}
+                  searchTerm={storySearch}
+                  stories={storyItems}
+                  totalCount={storyResultCount}
+                />
+              </section>
+            )}
+
+            {activeView === "partners" && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <div>
+                    <p className={styles.panelEyebrow}>PARTNER DIRECTORY</p>
+                    <h2>Manage carousel partners</h2>
+                    <p className={styles.panelDescription}>
+                      Update logos, control visibility, and set the order shown
+                      across the website.
+                    </p>
+                  </div>
+                  <span className={styles.publishedCount}>
+                    {partners.filter((partner) => partner.isVisible).length} visible
+                  </span>
+                </div>
+                <PartnerManager
+                  mediaAssets={mediaPickerAssets}
+                  partners={partners}
+                />
               </section>
             )}
 
@@ -553,12 +881,18 @@ async function AdminDashboard({
                     <p className={styles.panelEyebrow}>ASSET MANAGEMENT</p>
                     <h2>Media library</h2>
                     <p className={styles.panelDescription}>
-                      Upload images, then copy their public path into a page
-                      image field.
+                      Upload images and select them directly from page, story,
+                      and partner editors.
                     </p>
                   </div>
                 </div>
-                <MediaLibrary initialAssets={media} />
+                <MediaLibrary
+                  currentPage={mediaPage}
+                  initialAssets={media}
+                  pageCount={mediaPageCount}
+                  searchTerm={mediaSearch}
+                  totalCount={mediaResultCount}
+                />
               </section>
             )}
 
@@ -661,7 +995,13 @@ function DashboardFallback() {
 export default function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    page?: string | string[];
+    storyPage?: string | string[];
+    storySearch?: string | string[];
+    mediaSearch?: string | string[];
+  }>;
 }) {
   return (
     <Suspense fallback={<DashboardFallback />}>

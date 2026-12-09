@@ -7,6 +7,7 @@ import MarketingPage, {
 import JsonLd from "@/components/site/json-ld";
 import { getCanonicalPath, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { getCmsSitePage } from "@/lib/site-cms";
+import { getPublicPartners } from "@/lib/partners";
 import { sitePages } from "@/lib/site-pages";
 
 type RouteProps = {
@@ -98,6 +99,9 @@ async function ResolvedContentPage({ params }: RouteProps) {
   const path = getCanonicalPath(slug.join("/"));
   const pageUrl = new URL(path, SITE_URL).toString();
   const title = `${page.title} ${page.accent}`.replace(/\s+/g, " ").trim();
+  const partners = page.sections.some((section) => section.type === "partners")
+    ? await getPublicPartners()
+    : [];
 
   return (
     <>
@@ -136,7 +140,7 @@ async function ResolvedContentPage({ params }: RouteProps) {
           },
         }}
       />
-      <MarketingPage page={page} />
+      <MarketingPage page={page} partners={partners} />
     </>
   );
 }

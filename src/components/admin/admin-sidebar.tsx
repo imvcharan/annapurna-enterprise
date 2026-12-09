@@ -8,6 +8,8 @@ type AdminView =
   | "overview"
   | "inquiries"
   | "site-content"
+  | "stories"
+  | "partners"
   | "media"
   | "activity"
   | "team"
@@ -136,7 +138,23 @@ export default function AdminSidebar({
           href="/admin?view=site-content"
           onClick={closeMenu}
         >
-          <span aria-hidden="true">▤</span> Site content
+          <span aria-hidden="true">▤</span> Pages
+        </Link>
+        <Link
+          aria-current={activeView === "stories" ? "page" : undefined}
+          className={linkClass("stories")}
+          href="/admin?view=stories"
+          onClick={closeMenu}
+        >
+          <span aria-hidden="true">▧</span> Stories &amp; news
+        </Link>
+        <Link
+          aria-current={activeView === "partners" ? "page" : undefined}
+          className={linkClass("partners")}
+          href="/admin?view=partners"
+          onClick={closeMenu}
+        >
+          <span aria-hidden="true">◉</span> Partners
         </Link>
         <Link
           aria-current={activeView === "media" ? "page" : undefined}

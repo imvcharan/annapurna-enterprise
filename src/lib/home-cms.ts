@@ -325,17 +325,32 @@ export async function getHomeCmsContent() {
 export async function getHomeCmsContentForAdmin() {
   const document = await prisma.cmsDocument.findUnique({
     where: { key: "homepage:content" },
-    select: { content: true, updatedAt: true },
+    select: {
+      content: true,
+      draftContent: true,
+      updatedAt: true,
+      revisions: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: { id: true, createdAt: true },
+      },
+    },
   });
   const parsed = document
     ? homeCmsSchema.safeParse(document.content)
     : undefined;
+  const parsedDraft =
+    document?.draftContent == null
+      ? undefined
+      : homeCmsSchema.safeParse(document.draftContent);
 
   if (document && parsed?.success) {
     return {
       content: parsed.data,
+      draftContent: parsedDraft?.success ? parsedDraft.data : null,
       updatedAt: document.updatedAt,
       customized: true,
+      revisions: document.revisions,
     };
   }
 
@@ -351,8 +366,10 @@ export async function getHomeCmsContentForAdmin() {
         description: legacyContent.heroDescription,
       },
     },
+    draftContent: parsedDraft?.success ? parsedDraft.data : null,
     updatedAt: null,
     customized: false,
+    revisions: document?.revisions ?? [],
   };
 }
 

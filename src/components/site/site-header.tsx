@@ -10,7 +10,7 @@ const navigation = [
   { label: "Services", href: "/services" },
   { label: "Products & kits", href: "/products" },
   { label: "CSR programmes", href: "/csr-collaboration" },
-  { label: "Impact stories", href: "/impact" },
+  { label: "News & stories", href: "/stories" },
   { label: "Our partners", href: "/partners" },
   { label: "About us", href: "/about-us" },
 ];

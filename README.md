@@ -22,9 +22,15 @@ metadata.
    npm run db:seed
    ```
 
-`db:migrate` applies the checked-in Prisma migrations. `db:seed` creates the
-initial superadmin and is safe to rerun; it does not overwrite an existing
-admin password. Keep `.env` and all database credentials private.
+`db:migrate` applies the checked-in Prisma migrations, including the managed
+stories and partner directory. `db:seed` creates the initial superadmin and is
+safe to rerun; it does not overwrite an existing admin password. Keep `.env`
+and all database credentials private.
+
+Prisma Client generation runs automatically before `npm run dev` and
+`npm run build`. After changing the Prisma schema while a development server is
+running, stop that server and start it again so Next.js loads the regenerated
+client.
 
 ### Deploying database changes
 
@@ -41,16 +47,24 @@ The admin console is available at `/admin/login`.
 - **Superadmin** can edit public-page content and media, review inquiries, and
   manage Admin and Editor accounts. Superadmin accounts are protected from
   deactivation in the dashboard.
-- **Admin** can edit public-page content and media and manage inquiries.
-- **Editor** can edit public-page content and media only.
+- **Admin** can edit public pages, manage stories and partners, review media,
+  and manage inquiries.
+- **Editor** can edit public pages, manage stories and partners, and use media.
 - Dashboard analytics count stored inquiry and CMS records; the site does not
   track visitor traffic.
 - Password reset and teammate invitations use one-time email links. Configure
   Hostinger SMTP before using these features.
 
-Templates and page structure remain code-managed. The CMS edits page fields,
-SEO metadata, and supported sections/cards; published changes appear on the
-public site immediately.
+Templates and page structure remain code-managed. The page editor updates
+supported fields and sections. Page changes can be saved as private drafts,
+previewed, and published; the admin keeps the prior published versions for
+restore (the latest 10 are shown). Existing impact articles remain in the Website pages editor to
+preserve their current URLs; new editorial content is managed in Stories.
+Stories have draft, scheduled, published, and archived states, a private
+preview, Markdown formatting, and searchable, paginated public listings.
+Partner logos, order, and visibility are managed from the partner directory.
+Story and media managers include search and pagination, and media pickers can
+search the complete image library.
 
 ### Media storage
 

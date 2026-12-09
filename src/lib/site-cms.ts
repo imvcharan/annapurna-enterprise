@@ -194,7 +194,17 @@ export async function getSitePagesForAdmin() {
   const slugs = Object.keys(sitePages);
   const documents = await prisma.cmsDocument.findMany({
     where: { key: { in: slugs.map((slug) => `page:${slug}`) } },
-    select: { key: true, content: true, updatedAt: true },
+    select: {
+      key: true,
+      content: true,
+      draftContent: true,
+      updatedAt: true,
+      revisions: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: { id: true, createdAt: true },
+      },
+    },
   });
   const documentsByKey = new Map(
     documents.map((document) => [document.key, document]),
@@ -205,13 +215,19 @@ export async function getSitePagesForAdmin() {
     const parsed = document
       ? sitePageSchema.safeParse(document.content)
       : undefined;
+    const parsedDraft =
+      document?.draftContent == null
+        ? undefined
+        : sitePageSchema.safeParse(document.draftContent);
 
     return {
       slug,
       eyebrow: fallback.eyebrow,
       content: parsed?.success ? parsed.data : fallback,
+      draftContent: parsedDraft?.success ? parsedDraft.data : null,
       updatedAt: document && parsed?.success ? document.updatedAt : null,
       isCustomized: Boolean(parsed?.success),
+      revisions: document?.revisions ?? [],
     };
   });
 }

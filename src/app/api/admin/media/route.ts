@@ -1,9 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { extname, posix, resolve, sep } from "node:path";
+import { z } from "zod";
 import { getAdminUser } from "@/lib/admin-session";
 import { getMediaStorageDirectory } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
+
+const mediaQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  search: z.string().trim().max(100).default(""),
+});
+const mediaPageSize = 50;
 
 const maximumUploadBytes = 8 * 1024 * 1024;
 const allowedTypes = new Map([
@@ -31,6 +38,54 @@ function matchesImageSignature(bytes: Uint8Array, signature: string) {
   return (
     String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
     String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+  );
+}
+
+export async function GET(request: Request) {
+  const admin = await getAdminUser();
+  if (!admin) {
+    return Response.json({ error: "Sign in to browse media." }, { status: 401 });
+  }
+
+  const url = new URL(request.url);
+  const parsed = mediaQuerySchema.safeParse({
+    page: url.searchParams.get("page") ?? "1",
+    search: url.searchParams.get("search") ?? "",
+  });
+  if (!parsed.success) {
+    return Response.json({ error: "The media search is invalid." }, { status: 400 });
+  }
+
+  const search = parsed.data.search;
+  const where = {
+    contentType: { startsWith: "image/" },
+    ...(search
+      ? {
+          OR: [
+            { originalName: { contains: search, mode: "insensitive" as const } },
+            { filename: { contains: search, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+  const [total, assets] = await Promise.all([
+    prisma.mediaAsset.count({ where }),
+    prisma.mediaAsset.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (parsed.data.page - 1) * mediaPageSize,
+      take: mediaPageSize,
+      select: {
+        filename: true,
+        originalName: true,
+        contentType: true,
+      },
+    }),
+  ]);
+  const pageCount = Math.max(1, Math.ceil(total / mediaPageSize));
+  return Response.json(
+    { assets, total, page: parsed.data.page, pageCount },
+    { headers: { "Cache-Control": "private, no-store" } },
   );
 }
 

@@ -6,6 +6,7 @@ import InquiryForm from "@/components/site/inquiry-form";
 import PartnerLogoCarousel from "@/components/site/partner-logo-carousel";
 import ImpactVideoPlayer from "@/components/site/impact-video-player";
 import type { PageCard, PageSection, SitePage } from "@/lib/site-pages";
+import type { PartnerLogo } from "@/lib/partner-data";
 import styles from "./marketing-page.module.css";
 
 function ArrowIcon() {
@@ -366,8 +367,10 @@ function StorySection({
 
 function PartnersSection({
   section,
+  partners,
 }: {
   section: Extract<PageSection, { type: "partners" }>;
+  partners: PartnerLogo[];
 }) {
   return (
     <section className={styles.partnersSection}>
@@ -377,7 +380,7 @@ function PartnersSection({
           title={section.title}
           intro={section.intro}
         />
-        <PartnerLogoCarousel />
+        <PartnerLogoCarousel partners={partners} />
       </div>
     </section>
   );
@@ -522,7 +525,11 @@ function CtaSection({
   );
 }
 
-function renderSection(section: PageSection, index: number) {
+function renderSection(
+  section: PageSection,
+  index: number,
+  partners: PartnerLogo[],
+) {
   const key = `${section.type}-${index}`;
 
   switch (section.type) {
@@ -535,7 +542,7 @@ function renderSection(section: PageSection, index: number) {
     case "story":
       return <StorySection key={key} section={section} />;
     case "partners":
-      return <PartnersSection key={key} section={section} />;
+      return <PartnersSection key={key} partners={partners} section={section} />;
     case "article":
       return <ArticleSection key={key} section={section} />;
     case "contact":
@@ -547,11 +554,19 @@ function renderSection(section: PageSection, index: number) {
   }
 }
 
-export default function MarketingPage({ page }: { page: SitePage }) {
+export default function MarketingPage({
+  page,
+  partners,
+}: {
+  page: SitePage;
+  partners: PartnerLogo[];
+}) {
   return (
     <main id="main-content" className={styles.main}>
       <PageHero page={page} />
-      {page.sections.map(renderSection)}
+      {page.sections.map((section, index) =>
+        renderSection(section, index, partners),
+      )}
     </main>
   );
 }

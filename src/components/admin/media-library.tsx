@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import styles from "@/app/admin/admin.module.css";
 
@@ -22,8 +23,16 @@ function formatBytes(bytes: number) {
 
 export default function MediaLibrary({
   initialAssets,
+  currentPage,
+  pageCount,
+  searchTerm,
+  totalCount,
 }: {
   initialAssets: MediaAssetItem[];
+  currentPage: number;
+  pageCount: number;
+  searchTerm: string;
+  totalCount: number;
 }) {
   const [assets, setAssets] = useState(initialAssets);
   const [pending, setPending] = useState(false);
@@ -143,14 +152,37 @@ export default function MediaLibrary({
           {success}
         </p>
       )}
+      <form action="/admin" className={styles.pageSearchForm} method="get">
+        <input name="view" type="hidden" value="media" />
+        <input name="page" type="hidden" value="1" />
+        <label className={styles.pageSearch}>
+          <span>Find an image</span>
+          <input
+            defaultValue={searchTerm}
+            maxLength={100}
+            name="mediaSearch"
+            placeholder="Search filename"
+            type="search"
+          />
+        </label>
+        <button className={styles.secondaryButton} type="submit">
+          Search
+        </button>
+        {searchTerm && (
+          <Link className={styles.textButton} href="/admin?view=media">
+            Clear
+          </Link>
+        )}
+      </form>
       {assets.length === 0 ? (
         <div className={styles.mediaEmptyState}>
           <span aria-hidden="true">▧</span>
           <div>
-            <strong>Your media library is empty</strong>
+            <strong>{searchTerm ? "No images match this search" : "Your media library is empty"}</strong>
             <p>
-              Upload a JPG, PNG, or WebP above. Once uploaded, copy its public
-              path into a page image field.
+              {searchTerm
+                ? "Try another filename or clear your search."
+                : "Upload a JPG, PNG, or WebP above. Uploaded images can be selected directly in page, story, and partner editors."}
             </p>
           </div>
         </div>
@@ -182,6 +214,25 @@ export default function MediaLibrary({
             </li>
           ))}
         </ul>
+      )}
+      {pageCount > 1 && (
+        <nav className={styles.storyPagination} aria-label="Media pagination">
+          {currentPage > 1 ? (
+            <Link href={`/admin?view=media&page=${currentPage - 1}${searchTerm ? `&mediaSearch=${encodeURIComponent(searchTerm)}` : ""}`}>
+              ← Previous
+            </Link>
+          ) : (
+            <span aria-disabled="true">← Previous</span>
+          )}
+          <span>Page {currentPage} of {pageCount} · {totalCount} images</span>
+          {currentPage < pageCount ? (
+            <Link href={`/admin?view=media&page=${currentPage + 1}${searchTerm ? `&mediaSearch=${encodeURIComponent(searchTerm)}` : ""}`}>
+              Next →
+            </Link>
+          ) : (
+            <span aria-disabled="true">Next →</span>
+          )}
+        </nav>
       )}
     </div>
   );

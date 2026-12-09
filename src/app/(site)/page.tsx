@@ -12,6 +12,7 @@ import TestimonialCarousel from "@/components/site/testimonial-carousel";
 import JsonLd from "@/components/site/json-ld";
 import { getHomeCmsContent } from "@/lib/home-cms";
 import { getCmsSitePage } from "@/lib/site-cms";
+import { getPublicPartners } from "@/lib/partners";
 import { SITE_URL } from "@/lib/seo";
 import {
   productCards,
@@ -98,10 +99,11 @@ function ArrowIcon() {
 
 async function HomePageContent() {
   await connection();
-  const [content, servicePage, productsPage] = await Promise.all([
+  const [content, servicePage, productsPage, partners] = await Promise.all([
     getHomeCmsContent(),
     getCmsSitePage(["services"]),
     getCmsSitePage(["products"]),
+    getPublicPartners(),
   ]);
   const services = cardsFromPage(servicePage, serviceCards)
     .filter((service) => service.id !== "csr-support")
@@ -173,7 +175,7 @@ async function HomePageContent() {
             <p className={styles.sectionEyebrow}>{content.partners.eyebrow}</p>
             <h2 id="partners-title">{content.partners.title}</h2>
           </div>
-          <PartnerLogoCarousel />
+          <PartnerLogoCarousel partners={partners} />
         </div>
       </section>
 

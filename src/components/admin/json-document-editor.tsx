@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import Link from "next/link";
-import { saveCmsPage } from "@/app/admin/cms-actions";
+import {
+  restoreCmsRevision,
+  saveCmsPage,
+} from "@/app/admin/cms-actions";
 import type { FormState } from "@/lib/form-state";
+import MediaPathPicker, {
+  type SelectableMediaAsset,
+} from "@/components/admin/media-path-picker";
 import styles from "@/app/admin/admin.module.css";
 
 type JsonValue =
@@ -21,6 +27,8 @@ export type CmsPageEditorData = {
   initialJson: string;
   updatedAt: string | null;
   customized: boolean;
+  hasDraft: boolean;
+  revisions: { id: string; createdAt: string }[];
 };
 
 function isJsonObject(value: JsonValue): value is { [key: string]: JsonValue } {
@@ -149,7 +157,13 @@ function newArrayEntry(
   return "";
 }
 
-function CmsPageForm({ page }: { page: CmsPageEditorData }) {
+function CmsPageForm({
+  page,
+  mediaAssets,
+}: {
+  page: CmsPageEditorData;
+  mediaAssets: SelectableMediaAsset[];
+}) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveCmsPage,
     {},
@@ -157,6 +171,16 @@ function CmsPageForm({ page }: { page: CmsPageEditorData }) {
   const [content, setContent] = useState<JsonValue>(() =>
     parseJson(page.initialJson),
   );
+  const hasDraft =
+    state.savedMode === "draft"
+      ? true
+      : state.savedMode === "published"
+        ? false
+        : page.hasDraft;
+  const previewHref = `/admin/page-preview/${page.slug
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
 
   function update(path: string[], value: JsonValue) {
     setContent((current) => updateAtPath(current, path, value));
@@ -281,13 +305,21 @@ function CmsPageForm({ page }: { page: CmsPageEditorData }) {
     }
 
     const fieldValue = value === null ? "" : String(value);
+    const isImagePath = /image|logo/i.test(path[path.length - 1] ?? "");
     const multiline = path.some((part) =>
       /description|paragraph|intro|message|quote|detail/i.test(part),
     );
     return (
       <label className={styles.jsonField} key={path.join(".")}>
         <span>{label}</span>
-        {multiline ? (
+        {isImagePath ? (
+          <MediaPathPicker
+            assets={mediaAssets}
+            label={label}
+            onChange={(nextValue) => update(path, nextValue)}
+            value={fieldValue}
+          />
+        ) : multiline ? (
           <textarea
             onChange={(event) => update(path, event.target.value)}
             rows={3}
@@ -317,21 +349,35 @@ function CmsPageForm({ page }: { page: CmsPageEditorData }) {
       <input name="content" type="hidden" value={JSON.stringify(content)} />
       <div className={styles.cmsEditorTopline}>
         <div>
-          <span className={styles.liveBadge}>Live page</span>
+          <span className={hasDraft ? styles.draftBadge : styles.liveBadge}>
+            {hasDraft ? "Draft changes" : "Live version"}
+          </span>
           <p>
             {page.updatedAt
               ? `Last saved ${new Date(page.updatedAt).toLocaleString("en-IN")}`
-              : "Using built-in content; changes are published when saved."}
+              : "Using built-in content."}
           </p>
         </div>
-        <Link
-          className={styles.previewLink}
-          href={page.slug === "homepage" ? "/" : `/${page.slug}`}
-          rel="noreferrer"
-          target="_blank"
-        >
-          Preview live page <span aria-hidden="true">↗</span>
-        </Link>
+        <div className={styles.cmsPreviewActions}>
+          <Link
+            className={styles.previewLink}
+            href={page.slug === "homepage" ? "/" : `/${page.slug}`}
+            rel="noreferrer"
+            target="_blank"
+          >
+            View live page <span aria-hidden="true">↗</span>
+          </Link>
+          {hasDraft && (
+            <Link
+              className={styles.previewLink}
+              href={previewHref}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Preview draft <span aria-hidden="true">↗</span>
+            </Link>
+          )}
+        </div>
       </div>
       <div className={styles.jsonEditor}>
         {renderEditor(content)}
@@ -347,46 +393,159 @@ function CmsPageForm({ page }: { page: CmsPageEditorData }) {
         </p>
       )}
       <div className={styles.editorFooter}>
-        <p>Changes publish immediately and are recorded in the activity log.</p>
-        <button disabled={pending} type="submit">
-          {pending ? "Publishing..." : "Save and publish"}
-        </button>
+        <p>Save a private draft first, preview it, then publish when ready.</p>
+        <div className={styles.editorFooterActions}>
+          <button
+            className={styles.secondaryButton}
+            disabled={pending}
+            name="intent"
+            type="submit"
+            value="draft"
+          >
+            {pending ? "Saving…" : "Save draft"}
+          </button>
+          <button
+            disabled={pending}
+            name="intent"
+            type="submit"
+            value="publish"
+          >
+            {pending ? "Publishing…" : "Publish changes"}
+          </button>
+        </div>
       </div>
+      {page.revisions.length > 0 && (
+        <section className={styles.revisionHistory} aria-label="Published versions">
+          <h3>Recent published versions</h3>
+          <p>Restore creates a new revision, so the current version is preserved.</p>
+          <ul>
+            {page.revisions.map((revision) => (
+              <li key={revision.id}>
+                <span>{new Date(revision.createdAt).toLocaleString("en-IN")}</span>
+                <RevisionRestoreButton pageSlug={page.slug} revisionId={revision.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </form>
+  );
+}
+
+function RevisionRestoreButton({
+  pageSlug,
+  revisionId,
+}: {
+  pageSlug: string;
+  revisionId: string;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    restoreCmsRevision,
+    {},
+  );
+  return (
+    <form action={formAction} className={styles.revisionRestoreForm}>
+      <input name="slug" type="hidden" value={pageSlug} />
+      <input name="revisionId" type="hidden" value={revisionId} />
+      <button
+        className={styles.textButton}
+        disabled={pending}
+        onClick={(event) => {
+          if (!window.confirm("Restore this published version?")) {
+            event.preventDefault();
+          }
+        }}
+        type="submit"
+      >
+        {pending ? "Restoring…" : "Restore"}
+      </button>
+      {state.error && <small className={styles.error} role="alert">{state.error}</small>}
+      {state.success && <small className={styles.success} role="status">{state.success}</small>}
     </form>
   );
 }
 
 export default function JsonDocumentEditor({
   pages,
+  mediaAssets,
 }: {
   pages: CmsPageEditorData[];
+  mediaAssets: SelectableMediaAsset[];
 }) {
-  const [selectedSlug, setSelectedSlug] = useState(pages[0]?.slug ?? "");
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const [search, setSearch] = useState("");
   const selectedPage = pages.find((page) => page.slug === selectedSlug);
-
-  if (!selectedPage) {
-    return <p className={styles.emptyState}>No editable pages are available.</p>;
-  }
 
   return (
     <div className={styles.cmsManager}>
-      <div className={styles.cmsToolbar}>
-        <label>
-          Select page
-          <select
-            onChange={(event) => setSelectedSlug(event.target.value)}
-            value={selectedSlug}
-          >
-            {pages.map((page) => (
-              <option key={page.slug} value={page.slug}>
-                {page.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span>{pages.length} pages connected to the CMS</span>
-      </div>
-      <CmsPageForm key={selectedPage.slug} page={selectedPage} />
+      {selectedPage ? (
+        <>
+          <div className={styles.cmsToolbar}>
+            <button
+              className={styles.secondaryButton}
+              onClick={() => setSelectedSlug("")}
+              type="button"
+            >
+              ← All pages
+            </button>
+            <span>{selectedPage.label}</span>
+          </div>
+          <CmsPageForm
+            key={selectedPage.slug}
+            mediaAssets={mediaAssets}
+            page={selectedPage}
+          />
+        </>
+      ) : (
+        <>
+          <div className={styles.cmsToolbar}>
+            <label className={styles.pageSearch}>
+              <span>Find a page</span>
+              <input
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search title or URL"
+                type="search"
+                value={search}
+              />
+            </label>
+            <span>{pages.length} pages available</span>
+          </div>
+          {pages.length === 0 ? (
+            <p className={styles.emptyState}>No editable pages are available.</p>
+          ) : (
+            <div className={styles.pageIndex}>
+              {pages
+                .filter((page) =>
+                  `${page.label} ${page.slug}`
+                    .toLowerCase()
+                    .includes(search.trim().toLowerCase()),
+                )
+                .map((page) => (
+                  <button
+                    className={styles.pageIndexCard}
+                    key={page.slug}
+                    onClick={() => setSelectedSlug(page.slug)}
+                    type="button"
+                  >
+                    <span className={styles.pageIndexTopline}>
+                      <strong>{page.label.split(" · ")[0]}</strong>
+                      <span data-customized={page.customized}>
+                        {page.customized ? "Customized" : "Default content"}
+                      </span>
+                    </span>
+                    <code>/{page.slug === "homepage" ? "" : page.slug}</code>
+                    <small>
+                      {page.updatedAt
+                        ? `Last updated ${new Date(page.updatedAt).toLocaleDateString("en-IN")}`
+                        : "Ready to edit"}
+                    </small>
+                    <span className={styles.pageIndexAction}>Open editor →</span>
+                  </button>
+                ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
