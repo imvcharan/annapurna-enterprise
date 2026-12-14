@@ -2471,7 +2471,10 @@
   gap: 15px;
 }
 
-.storyForm {
+.storyFormExtras {
+  display: grid;
+  gap: 15px;
+  margin-top: 15px;
   padding-bottom: 4.5rem;
 }
 
@@ -2865,10 +2868,16 @@
 
 .storyRowActions > a,
 .storyRowActions > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
   min-height: 32px;
   padding: 0 9px;
   font-size: var(--admin-font-caption);
   font-weight: 600;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
 }

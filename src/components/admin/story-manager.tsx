@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useCallback, useMemo, useRef, useState } from "react";
 import {
   deleteStory,
   restoreStoryRevision,
@@ -772,11 +772,7 @@ function StoryForm({
             : "Save as a draft first to preview before publishing."}
         </p>
         <button
-          disabled={
-            pending ||
-            coverUploadPending ||
-            (needsFeaturedImage && !imagePath)
-          }
+          disabled={pending || coverUploadPending}
           type="submit"
         >
           {pending
@@ -790,24 +786,6 @@ function StoryForm({
                   : "Save draft"}
         </button>
       </div>
-      {story && story.revisions.length > 0 && (
-        <section className={styles.revisionHistory} aria-label="Story revisions">
-          <h3>Recent saved versions</h3>
-          <p>Restoring a version preserves the current story as another revision.</p>
-          <ul>
-            {story.revisions.map((revision) => (
-              <li key={revision.id}>
-                <span>{new Date(revision.createdAt).toLocaleString("en-IN")}</span>
-                <StoryRevisionRestoreButton
-                  revisionId={revision.id}
-                  storyId={story.id}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {story && <DeleteStoryButton story={story} />}
     </form>
   );
 }
@@ -842,8 +820,24 @@ function StoryRevisionRestoreButton({
   );
 }
 
-function DeleteStoryButton({ story }: { story: AdminStoryItem }) {
-  const [state, formAction, pending] = useActionState(deleteStory, {});
+function DeleteStoryButton({
+  story,
+  onDeleted,
+}: {
+  story: AdminStoryItem;
+  onDeleted: () => void;
+}) {
+  const deleteAction = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await deleteStory(previousState, formData);
+      if (result.success) {
+        onDeleted();
+      }
+      return result;
+    },
+    [onDeleted],
+  );
+  const [state, formAction, pending] = useActionState(deleteAction, {});
   return (
     <form
       action={formAction}
@@ -888,19 +882,44 @@ export default function StoryManager({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const selectedStory = stories.find((story) => story.id === selectedId) ?? null;
+  const backToStories = () => {
+    setSelectedId(null);
+    setCreating(false);
+  };
 
   if (creating || selectedStory) {
     return (
-      <StoryForm
-        key={selectedStory?.id ?? "new-story"}
-        categories={categories}
-        onBack={() => {
-          setSelectedId(null);
-          setCreating(false);
-        }}
-        story={selectedStory}
-        tags={tags}
-      />
+      <>
+        <StoryForm
+          key={selectedStory?.id ?? "new-story"}
+          categories={categories}
+          onBack={backToStories}
+          story={selectedStory}
+          tags={tags}
+        />
+        {selectedStory && (
+          <div className={styles.storyFormExtras}>
+            {selectedStory.revisions.length > 0 && (
+              <section className={styles.revisionHistory} aria-label="Story revisions">
+                <h3>Recent saved versions</h3>
+                <p>Restoring a version preserves the current story as another revision.</p>
+                <ul>
+                  {selectedStory.revisions.map((revision) => (
+                    <li key={revision.id}>
+                      <span>{new Date(revision.createdAt).toLocaleString("en-IN")}</span>
+                      <StoryRevisionRestoreButton
+                        revisionId={revision.id}
+                        storyId={selectedStory.id}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <DeleteStoryButton onDeleted={backToStories} story={selectedStory} />
+          </div>
+        )}
+      </>
     );
   }
 
