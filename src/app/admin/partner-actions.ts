@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireContentEditor } from "@/lib/admin-session";
 import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
+import { ensureMediaAssetsNotDeleting } from "@/lib/media-usage";
 
 const partnerSchema = z.object({
   id: z.string().trim().max(40).optional(),
@@ -63,6 +64,7 @@ export async function savePartner(
 
   try {
     const saved = await prisma.$transaction(async (transaction) => {
+      await ensureMediaAssetsNotDeleting(transaction, fields.logoPath);
       const currentOrder = await transaction.partner.findMany({
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
         select: { id: true, sortOrder: true },
@@ -133,6 +135,11 @@ export async function savePartner(
       savedId: saved.id,
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "This partner logo is being deleted. Choose another image and retry.",
+      };
+    }
     console.error(
       "Partner could not be saved.",
       error instanceof Error ? error.message : "Unknown error",

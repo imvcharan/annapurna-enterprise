@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireContentEditor } from "@/lib/admin-session";
 import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
+import { ensureMediaAssetsNotDeleting } from "@/lib/media-usage";
 
 const storySchema = z.object({
   id: z.string().trim().max(40).optional(),
@@ -223,6 +224,7 @@ export async function saveStory(
     };
 
     const saved = await prisma.$transaction(async (transaction) => {
+      await ensureMediaAssetsNotDeleting(transaction, story.imagePath, story.body);
       const previous = story.id
         ? await transaction.storyPost.findUnique({
             where: { id: story.id },
@@ -357,6 +359,11 @@ export async function saveStory(
             : "Story published.";
     return { success: message, savedId: saved.id, savedSlug: saved.slug };
   } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "An image in this story is being deleted. Choose another image and retry.",
+      };
+    }
     if (error instanceof Error && error.message === "STORY_NOT_FOUND") {
       return { error: "This story no longer exists. Refresh and try again." };
     }
@@ -478,23 +485,32 @@ export async function restoreStoryRevision(
       if (!snapshot.success) {
         throw new Error("STORY_REVISION_INVALID");
       }
+      await ensureMediaAssetsNotDeleting(
+        transaction,
+        snapshot.data.imagePath,
+        snapshot.data.body,
+      );
+      let restoredCategoryId = snapshot.data.categoryId;
+      let missingCategory = false;
       if (snapshot.data.categoryId) {
         const category = await transaction.storyCategory.findUnique({
           where: { id: snapshot.data.categoryId },
           select: { id: true },
         });
         if (!category) {
-          throw new Error("STORY_REVISION_CATEGORY_MISSING");
+          restoredCategoryId = null;
+          missingCategory = true;
         }
       }
-      if (snapshot.data.tagIds.length) {
-        const tagCount = await transaction.storyTag.count({
+      const availableTags = snapshot.data.tagIds.length
+        ? await transaction.storyTag.findMany({
           where: { id: { in: snapshot.data.tagIds } },
-        });
-        if (tagCount !== new Set(snapshot.data.tagIds).size) {
-          throw new Error("STORY_REVISION_TAGS_MISSING");
-        }
-      }
+          select: { id: true },
+        })
+        : [];
+      const availableTagIds = availableTags.map((tag) => tag.id);
+      const skippedTagCount =
+        new Set(snapshot.data.tagIds).size - availableTagIds.length;
       const reservedRedirect = await transaction.storyRedirect.findUnique({
         where: { fromSlug: snapshot.data.slug },
         select: { toSlug: true },
@@ -512,7 +528,7 @@ export async function restoreStoryRevision(
           excerpt: snapshot.data.excerpt,
           body: snapshot.data.body,
           type: snapshot.data.type,
-          categoryId: snapshot.data.categoryId,
+          categoryId: restoredCategoryId,
           imagePath: snapshot.data.imagePath,
           imageAlt: snapshot.data.imageAlt,
           seoTitle: snapshot.data.seoTitle,
@@ -521,7 +537,7 @@ export async function restoreStoryRevision(
           publishedAt: snapshot.data.publishedAt
             ? new Date(snapshot.data.publishedAt)
             : null,
-          tags: storyRelationData(snapshot.data.tagIds),
+          tags: storyRelationData(availableTagIds),
         },
         select: { id: true, slug: true, status: true, title: true },
       });
@@ -549,7 +565,12 @@ export async function restoreStoryRevision(
           },
         },
       });
-      return { ...updated, previousSlug: story.slug };
+      return {
+        ...updated,
+        previousSlug: story.slug,
+        missingCategory,
+        skippedTagCount,
+      };
     });
 
     if (!restored) {
@@ -562,21 +583,28 @@ export async function restoreStoryRevision(
     revalidatePath(`/stories/${restored.slug}`);
     revalidatePath(`/stories/${restored.previousSlug}`);
     revalidatePath("/admin");
+    const skippedTaxonomy = [
+      restored.missingCategory ? "the deleted category" : "",
+      restored.skippedTagCount > 0
+        ? `${restored.skippedTagCount} deleted topic${restored.skippedTagCount === 1 ? "" : "s"}`
+        : "",
+    ].filter(Boolean);
     return {
-      success: "Story revision restored.",
+      success: skippedTaxonomy.length
+        ? `Story revision restored. Skipped ${skippedTaxonomy.join(" and ")}.`
+        : "Story revision restored.",
       savedId: restored.id,
       savedSlug: restored.slug,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    if (message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "An image in this revision is being deleted. Retry after deletion finishes.",
+      };
+    }
     if (message === "STORY_REVISION_INVALID") {
       return { error: "That revision is invalid and cannot be restored." };
-    }
-    if (message === "STORY_REVISION_CATEGORY_MISSING") {
-      return { error: "Restore the missing category first, then retry." };
-    }
-    if (message === "STORY_REVISION_TAGS_MISSING") {
-      return { error: "Restore the missing topics first, then retry." };
     }
     if (message === "STORY_SLUG_RESERVED") {
       return { error: "That URL has since been assigned to another story." };

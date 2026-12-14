@@ -55,57 +55,69 @@ export async function deleteMediaAsset(
     return { error: "Media storage is unavailable; the image was not deleted." };
   }
 
-  let objectRemoved = false;
+  let deletionReserved = false;
+  let reservation:
+    | { error: string }
+    | { filename: string; originalName: string };
   try {
-    const deletedAsset = await prisma.$transaction(
+    reservation = await prisma.$transaction(
       async (transaction) => {
         const asset = await transaction.mediaAsset.findUnique({
           where: { id: parsedId.data },
-          select: { filename: true, originalName: true },
+          select: { filename: true, originalName: true, deletingAt: true },
         });
         if (!asset) {
           return { error: "This image was already deleted. Refresh the page." };
         }
 
-        const path = `/media/${asset.filename}`;
-        const [story, partner, revision, documents] = await Promise.all([
-          transaction.storyPost.findFirst({
-            where: {
-              OR: [{ imagePath: path }, { body: { contains: path } }],
-            },
-            select: { id: true },
-          }),
-          transaction.partner.findFirst({
-            where: { logoPath: path },
-            select: { id: true },
-          }),
-          transaction.storyRevision.findFirst({
-            where: {
-              OR: [
-                { snapshot: { path: ["imagePath"], equals: path } },
-                { snapshot: { path: ["body"], string_contains: path } },
-              ],
-            },
-            select: { id: true },
-          }),
-          transaction.cmsDocument.findMany({
-            select: { content: true, draftContent: true },
-          }),
-        ]);
-        if (
-          story ||
-          partner ||
-          revision ||
-          documents.some(
-            (document) =>
-              containsMediaReference(document.content, path) ||
-              containsMediaReference(document.draftContent, path),
-          )
-        ) {
-          return {
-            error:
-              "This image is used by a page, story cover or body, partner, saved draft, or story revision. Replace those references before deleting it.",
-          };
+        if (!asset.deletingAt) {
+          const path = `/media/${asset.filename}`;
+          const [story, partner, revision, documents, cmsRevisions] =
+            await Promise.all([
+              transaction.storyPost.findFirst({
+                where: {
+                  OR: [{ imagePath: path }, { body: { contains: path } }],
+                },
+                select: { id: true },
+              }),
+              transaction.partner.findFirst({
+                where: { logoPath: path },
+                select: { id: true },
+              }),
+              transaction.storyRevision.findFirst({
+                where: {
+                  OR: [
+                    { snapshot: { path: ["imagePath"], equals: path } },
+                    { snapshot: { path: ["body"], string_contains: path } },
+                  ],
+                },
+                select: { id: true },
+              }),
+              transaction.cmsDocument.findMany({
+                select: { content: true, draftContent: true },
+              }),
+              transaction.cmsRevision.findMany({
+                select: { content: true },
+              }),
+            ]);
+          if (
+            story ||
+            partner ||
+            revision ||
+            documents.some(
+              (document) =>
+                containsMediaReference(document.content, path) ||
+                containsMediaReference(document.draftContent, path),
+            ) ||
+            cmsRevisions.some((cmsRevision) =>
+              containsMediaReference(cmsRevision.content, path),
+            )
+          ) {
+            return {
+              error:
+                "This image is used by a page, saved page revision or draft, story, partner, or story revision. Replace those references before deleting it.",
+            };
+          }
         }
 
         if (!mediaFilenamePattern.test(asset.filename)) {
@@ -115,51 +127,64 @@ export async function deleteMediaAsset(
           };
         }
 
-        try {
-          const { error: removeError } = await mediaBucket.remove([asset.filename]);
-          if (removeError) {
-            console.error(
-              "Media object could not be removed from Supabase Storage.",
-              removeError,
-            );
-            return {
-              error:
-                "The image could not be deleted from storage. It remains in the library so you can retry.",
-            };
-          }
-          objectRemoved = true;
-        } catch (error) {
-          console.error(
-            "Media object could not be removed from Supabase Storage.",
-            error instanceof Error ? error.message : "Unknown error",
-          );
-          return {
-            error:
-              "The image could not be deleted from storage. It remains in the library so you can retry.",
-          };
+        if (!asset.deletingAt) {
+          await transaction.mediaAsset.update({
+            where: { id: parsedId.data },
+            data: { deletingAt: new Date() },
+          });
         }
 
-        await transaction.mediaAsset.delete({ where: { id: parsedId.data } });
-        await transaction.adminAuditLog.create({
-          data: {
-            actorId: admin.id,
-            action: "media.delete",
-            entity: "media",
-            entityId: parsedId.data,
-            metadata: { filename: asset.filename, originalName: asset.originalName },
-          },
-        });
         return asset;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
 
-    if ("error" in deletedAsset) {
-      return { error: deletedAsset.error };
+    if ("error" in reservation) {
+      return { error: reservation.error };
     }
+    const reservedAsset = reservation;
+    deletionReserved = true;
+    const { error: removeError } = await mediaBucket.remove([
+      reservedAsset.filename,
+    ]);
+    if (removeError) {
+      console.error("Media object could not be removed from Supabase Storage.", removeError);
+      return {
+        error:
+          "Deletion is pending. The image is hidden from pages and editors; retry deletion to finish.",
+        deletingId: parsedId.data,
+      };
+    }
+
+    await prisma.$transaction(async (transaction) => {
+      const current = await transaction.mediaAsset.findUnique({
+        where: { id: parsedId.data },
+        select: { filename: true, deletingAt: true },
+      });
+      if (!current) {
+        return;
+      }
+      if (current.filename !== reservedAsset.filename || !current.deletingAt) {
+        throw new Error("MEDIA_DELETION_STATE_CHANGED");
+      }
+      await transaction.mediaAsset.delete({ where: { id: parsedId.data } });
+      await transaction.adminAuditLog.create({
+        data: {
+          actorId: admin.id,
+          action: "media.delete",
+          entity: "media",
+          entityId: parsedId.data,
+          metadata: {
+            filename: reservedAsset.filename,
+            originalName: reservedAsset.originalName,
+          },
+        },
+      });
+    });
+
     revalidatePath("/admin");
     return {
-      success: `${deletedAsset.originalName} was deleted.`,
+      success: `${reservedAsset.originalName} was deleted.`,
       deletedId: parsedId.data,
     };
   } catch (error) {
@@ -168,9 +193,13 @@ export async function deleteMediaAsset(
       error instanceof Error ? error.message : "Unknown error",
     );
     return {
-      error: objectRemoved
-        ? "The image was removed from storage, but its library record could not be removed. Retry to finish deleting it."
-        : "We couldn't delete this image. Please try again.",
+      ...(deletionReserved
+        ? {
+            error:
+              "Deletion is pending. The image is hidden from pages and editors; retry deletion to finish.",
+            deletingId: parsedId.data,
+          }
+        : { error: "We couldn't prepare this image for deletion. Please try again." }),
     };
   }
 }
@@ -192,10 +221,13 @@ export async function updateMediaAsset(
     await prisma.$transaction(async (transaction) => {
       const current = await transaction.mediaAsset.findUnique({
         where: { id: parsed.data.id },
-        select: { originalName: true },
+        select: { originalName: true, deletingAt: true },
       });
       if (!current) {
         throw new Error("MEDIA_ASSET_NOT_FOUND");
+      }
+      if (current.deletingAt) {
+        throw new Error("MEDIA_ASSET_DELETING");
       }
       const updated = await transaction.mediaAsset.update({
         where: { id: parsed.data.id },
@@ -218,6 +250,9 @@ export async function updateMediaAsset(
   } catch (error) {
     if (error instanceof Error && error.message === "MEDIA_ASSET_NOT_FOUND") {
       return { error: "This image no longer exists. Refresh the page." };
+    }
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return { error: "This image is being deleted and can no longer be renamed." };
     }
     console.error(
       "Media asset name could not be updated.",

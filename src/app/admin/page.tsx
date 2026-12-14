@@ -496,6 +496,7 @@ async function AdminDashboard({
             contentType: true,
             sizeBytes: true,
             createdAt: true,
+            deletingAt: true,
           },
         })
       : Promise.resolve([]),
@@ -691,8 +692,9 @@ async function AdminDashboard({
     ...inquiry,
     createdAt: inquiry.createdAt.toISOString(),
   }));
-  const media: MediaAssetItem[] = mediaRows.map((asset) => ({
+  const media: MediaAssetItem[] = mediaRows.map(({ deletingAt, ...asset }) => ({
     ...asset,
+    deleting: deletingAt !== null,
     createdAt: asset.createdAt.toISOString(),
   }));
   const storyItems: AdminStoryItem[] = storyRows.map((story) => ({

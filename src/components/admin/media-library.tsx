@@ -17,6 +17,7 @@ export type MediaAssetItem = {
   contentType: string;
   sizeBytes: number;
   createdAt: string;
+  deleting: boolean;
 };
 
 function formatBytes(bytes: number) {
@@ -28,12 +29,17 @@ function formatBytes(bytes: number) {
 
 function MediaAssetCard({
   asset,
-  onDeleted,
+  onDeleteResult,
   onRenamed,
   onCopy,
 }: {
   asset: MediaAssetItem;
-  onDeleted: (id: string, message: string, isError: boolean) => void;
+  onDeleteResult: (
+    id: string,
+    message: string,
+    isError: boolean,
+    isPending: boolean,
+  ) => void;
   onRenamed: (id: string, name: string) => void;
   onCopy: (filename: string) => void;
 }) {
@@ -61,29 +67,36 @@ function MediaAssetCard({
   >(renameActionHandler, {});
 
   useEffect(() => {
-    if (deleteState.deletedId) {
-      onDeleted(
-        deleteState.deletedId,
+    const resultId = deleteState.deletedId ?? deleteState.deletingId;
+    if (resultId) {
+      onDeleteResult(
+        resultId,
         deleteState.error ?? deleteState.success ?? "Image deleted.",
         Boolean(deleteState.error),
+        Boolean(deleteState.deletingId),
       );
     }
   }, [
+    deleteState.deletingId,
     deleteState.deletedId,
     deleteState.error,
     deleteState.success,
-    onDeleted,
+    onDeleteResult,
   ]);
   return (
     <li className={styles.mediaCard}>
-      <Image
-        alt=""
-        className={styles.mediaPreview}
-        height={100}
-        src={`/media/${asset.filename}`}
-        unoptimized
-        width={140}
-      />
+      {asset.deleting ? (
+        <span className={styles.mediaPreview}>Removal pending</span>
+      ) : (
+        <Image
+          alt=""
+          className={styles.mediaPreview}
+          height={100}
+          src={`/media/${asset.filename}`}
+          unoptimized
+          width={140}
+        />
+      )}
       <div className={styles.mediaDetails}>
         <strong title={asset.originalName}>{asset.originalName}</strong>
         <span>
@@ -96,6 +109,7 @@ function MediaAssetCard({
               <span className={styles.srOnly}>Image name</span>
               <input
                 autoFocus
+                disabled={asset.deleting}
                 maxLength={120}
                 name="name"
                 onChange={(event) => setName(event.target.value)}
@@ -105,14 +119,14 @@ function MediaAssetCard({
             </label>
             <button
               className={styles.secondaryButton}
-              disabled={renamePending}
+              disabled={renamePending || asset.deleting}
               type="submit"
             >
               {renamePending ? "Saving…" : "Save name"}
             </button>
             <button
               className={styles.secondaryButton}
-              disabled={renamePending}
+              disabled={renamePending || asset.deleting}
               onClick={() => {
                 setName(asset.originalName);
                 setEditingName(false);
@@ -125,6 +139,7 @@ function MediaAssetCard({
         ) : (
           <button
             className={styles.textButton}
+            disabled={asset.deleting}
             onClick={() => {
               setName(asset.originalName);
               setEditingName(true);
@@ -136,6 +151,7 @@ function MediaAssetCard({
         )}
         <button
           className={styles.textButton}
+          disabled={asset.deleting}
           onClick={() => void onCopy(asset.filename)}
           type="button"
         >
@@ -144,14 +160,21 @@ function MediaAssetCard({
         <form
           action={deleteAction}
           onSubmit={(event) => {
-            if (!window.confirm(`Permanently delete ${asset.originalName}?`)) {
+            const prompt = asset.deleting
+              ? `Retry deletion of ${asset.originalName}?`
+              : `Permanently delete ${asset.originalName}?`;
+            if (!window.confirm(prompt)) {
               event.preventDefault();
             }
           }}
         >
           <input name="id" type="hidden" value={asset.id} />
           <button className={styles.textButton} disabled={deletePending} type="submit">
-            {deletePending ? "Deleting…" : "Delete image"}
+            {deletePending
+              ? "Deleting…"
+              : asset.deleting
+                ? "Retry deletion"
+                : "Delete image"}
           </button>
         </form>
         {renameState.error && (
@@ -192,8 +215,24 @@ export default function MediaLibrary({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const removeAsset = useCallback((id: string, message: string, isError: boolean) => {
-    setAssets((current) => current.filter((asset) => asset.id !== id));
+  const handleDeleteResult = useCallback((
+    id: string,
+    message: string,
+    isError: boolean,
+    isPending: boolean,
+  ) => {
+    if (isPending) {
+      setAssets((current) =>
+        current.map((asset) =>
+          asset.id === id ? { ...asset, deleting: true } : asset,
+        ),
+      );
+      setError("");
+      setSuccess("");
+      return;
+    } else if (!isError) {
+      setAssets((current) => current.filter((asset) => asset.id !== id));
+    }
     setError(isError ? message : "");
     setSuccess(isError ? "" : message);
   }, []);
@@ -225,6 +264,7 @@ export default function MediaLibrary({
       const response = await fetch("/api/admin/media", {
         method: "POST",
         body,
+        signal: AbortSignal.timeout(60_000),
       });
       const result: unknown = await response.json();
       if (!response.ok) {
@@ -260,6 +300,7 @@ export default function MediaLibrary({
         contentType: String(result.contentType),
         sizeBytes: Number(result.sizeBytes),
         createdAt: String(result.createdAt),
+        deleting: false,
       };
       setAssets((current) => [uploaded, ...current]);
       setSuccess(`${uploaded.originalName} was added to the media library.`);
@@ -268,8 +309,11 @@ export default function MediaLibrary({
       }
     } catch (uploadError) {
       setError(
-        uploadError instanceof Error
-          ? uploadError.message
+        uploadError instanceof DOMException &&
+        uploadError.name === "TimeoutError"
+          ? "The upload took too long. Check your connection and try again."
+          : uploadError instanceof Error
+            ? uploadError.message
           : "The upload request failed. Check your connection and try again.",
       );
     } finally {
@@ -360,7 +404,7 @@ export default function MediaLibrary({
               asset={asset}
               key={asset.id}
               onCopy={copyMediaPath}
-              onDeleted={removeAsset}
+              onDeleteResult={handleDeleteResult}
               onRenamed={renameAsset}
             />
           ))}

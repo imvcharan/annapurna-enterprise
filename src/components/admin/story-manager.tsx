@@ -3,7 +3,14 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useActionState, useCallback, useMemo, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   deleteStory,
   restoreStoryRevision,
@@ -83,6 +90,11 @@ function StoryForm({
     saveStory,
     {},
   );
+  useEffect(() => {
+    if (state.success && state.savedId) {
+      onBack();
+    }
+  }, [onBack, state.savedId, state.success]);
   const [title, setTitle] = useState(story?.title ?? "");
   const [slug, setSlug] = useState(story?.slug ?? "");
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(story?.slug));
@@ -882,10 +894,10 @@ export default function StoryManager({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const selectedStory = stories.find((story) => story.id === selectedId) ?? null;
-  const backToStories = () => {
+  const backToStories = useCallback(() => {
     setSelectedId(null);
     setCreating(false);
-  };
+  }, []);
 
   if (creating || selectedStory) {
     return (

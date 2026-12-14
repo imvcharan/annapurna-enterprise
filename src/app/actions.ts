@@ -21,6 +21,7 @@ type SavedInquiryFields = Pick<
   InquiryEmailFields,
   "name" | "email" | "subject" | "message"
 > & { phone: string | null };
+const inquiryEmailClaimTimeoutMs = 10 * 60 * 1000;
 
 function isSameInquirySubmission(
   existing: SavedInquiryFields,
@@ -202,6 +203,58 @@ export async function submitInquiry(
     }
   }
 
+  let contactEmailClaimed = false;
+  if (inquirySaved && process.env.DATABASE_URL) {
+    try {
+      const now = new Date();
+      const claim = await prisma.inquiry.updateMany({
+        where: {
+          submissionKey,
+          contactEmailSentAt: null,
+          OR: [
+            { contactEmailSendingAt: null },
+            {
+              contactEmailSendingAt: {
+                lt: new Date(now.getTime() - inquiryEmailClaimTimeoutMs),
+              },
+            },
+          ],
+        },
+        data: { contactEmailSendingAt: now },
+      });
+      if (claim.count === 1) {
+        contactEmailClaimed = true;
+      } else {
+        const current = await prisma.inquiry.findUnique({
+          where: { submissionKey },
+          select: { contactEmailSentAt: true },
+        });
+        if (current?.contactEmailSentAt) {
+          return {
+            success:
+              "Thank you. Your message has already been emailed to the Annapurna Enterprises team.",
+            submissionKey,
+          };
+        }
+        return {
+          error:
+            "Your message is saved and its email is already being processed. Please wait before retrying.",
+          submissionKey,
+        };
+      }
+    } catch (error) {
+      console.error(
+        "Contact inquiry email status could not be claimed.",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      return {
+        error:
+          "Your message was saved, but its email status could not be checked. Please wait before retrying.",
+        submissionKey,
+      };
+    }
+  }
+
   try {
     await sendContactInquiryEmail(emailInquiry);
   } catch (error) {
@@ -209,12 +262,42 @@ export async function submitInquiry(
       "Contact inquiry email could not be delivered.",
       getEmailErrorDetails(error),
     );
+    if (contactEmailClaimed) {
+      try {
+        await prisma.inquiry.updateMany({
+          where: { submissionKey, contactEmailSentAt: null },
+          data: { contactEmailSendingAt: null },
+        });
+      } catch (releaseError) {
+        console.error(
+          "Contact inquiry email claim could not be released.",
+          releaseError instanceof Error ? releaseError.name : "Unknown error",
+        );
+      }
+    }
     return {
       error: inquirySaved
         ? "Your message was saved, but we couldn't email it to our team. Retry safely or email annapurnaenterprises1965@gmail.com directly."
         : "We couldn't email your message to our team. Please try again or email annapurnaenterprises1965@gmail.com directly.",
       submissionKey,
     };
+  }
+
+  if (contactEmailClaimed) {
+    try {
+      await prisma.inquiry.updateMany({
+        where: { submissionKey, contactEmailSentAt: null },
+        data: {
+          contactEmailSentAt: new Date(),
+          contactEmailSendingAt: null,
+        },
+      });
+    } catch (error) {
+      console.error(
+        "Contact inquiry email was delivered, but its status could not be saved.",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+    }
   }
 
   if (!inquirySaved) {

@@ -164,10 +164,6 @@ export async function getPublicStoryTaxonomy() {
 }
 
 export async function getPublicStorySitemapEntries() {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("stories");
-
   return prisma.storyPost.findMany({
     where: publicStoryFilter(new Date()),
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],

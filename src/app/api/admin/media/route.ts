@@ -58,6 +58,7 @@ export async function GET(request: Request) {
   const search = parsed.data.search;
   const where = {
     contentType: { startsWith: "image/" },
+    deletingAt: null,
     ...(search
       ? {
           OR: [

@@ -19,6 +19,7 @@ import type { FormState } from "@/lib/form-state";
 import { prisma } from "@/lib/prisma";
 import { sitePages } from "@/lib/site-pages";
 import { defaultSiteContent } from "@/lib/site-content";
+import { ensureMediaAssetsNotDeleting } from "@/lib/media-usage";
 
 const pageSlugSchema = z.string().min(1).max(120);
 
@@ -44,6 +45,7 @@ async function saveCmsDocument({
   afterSave?: (transaction: Prisma.TransactionClient) => Promise<void>;
 }) {
   await prisma.$transaction(async (transaction) => {
+    await ensureMediaAssetsNotDeleting(transaction, nextContent);
     const existing = await transaction.cmsDocument.findUnique({
       where: { key },
       select: { content: true },
@@ -191,6 +193,11 @@ export async function saveCmsPage(
       entityId: slug.data,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "An image in this page is being deleted. Choose another image and retry.",
+      };
+    }
     console.error(
       `CMS page "${slug.data}" could not be saved.`,
       error instanceof Error ? error.message : "Unknown error",
@@ -250,6 +257,7 @@ export async function restoreCmsRevision(
       : null;
     const restored = await prisma.$transaction(
       async (transaction) => {
+        await ensureMediaAssetsNotDeleting(transaction, restoredContent);
         const currentDocument = await transaction.cmsDocument.findUnique({
           where: { key: documentKey },
           select: { content: true },
@@ -314,6 +322,11 @@ export async function restoreCmsRevision(
     revalidateCmsPage(slug.data);
     return { success: "Previous published version restored." };
   } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "An image in this revision is being deleted. Retry after deletion finishes.",
+      };
+    }
     console.error(
       "CMS revision could not be restored.",
       error instanceof Error ? error.message : "Unknown error",
@@ -348,6 +361,7 @@ export async function resetCmsPage(
   try {
     await prisma.$transaction(
       async (transaction) => {
+        await ensureMediaAssetsNotDeleting(transaction, defaultContent);
         const document = await transaction.cmsDocument.findUnique({
           where: { key: documentKey },
           select: { content: true },
@@ -410,6 +424,11 @@ export async function resetCmsPage(
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_ASSET_DELETING") {
+      return {
+        error: "An image in the default page content is being deleted. Retry after deletion finishes.",
+      };
+    }
     console.error(
       `CMS page "${slug.data}" could not be reset.`,
       error instanceof Error ? error.message : "Unknown error",

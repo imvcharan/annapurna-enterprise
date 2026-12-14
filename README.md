@@ -34,10 +34,11 @@ client.
 
 ### Deploying database changes
 
-The admin CMS migration changes the database schema. Back up the database and
-apply pending migrations with `npm run db:migrate` before deploying code that
-uses them. Never use `db:push` against production. The migration is checked in
-but is not applied automatically by the application or build.
+Database migrations change the schema, including the CMS, media deletion, and
+inquiry email delivery workflows. Back up the database and apply pending
+migrations with `npm run db:migrate` before deploying code that uses them.
+Never use `db:push` against production. Migrations are checked in but are not
+applied automatically by the application or build.
 
 The production build uses Webpack so Next.js can fall back to its WebAssembly
 compiler on Linux hosts whose GLIBC is too old for the native SWC binary.
@@ -111,8 +112,10 @@ reply-to is set to the email address entered in the form.
 
 Website inquiries are delivered to
 `annapurnaenterprises1965@gmail.com`; active Admin and Superadmin users also
-receive new-inquiry alerts. The recipient address is fixed in the server-side
-email handler; no recipient environment variable is required. Password resets
+receive new-inquiry alerts. Successfully delivered contact emails are tracked
+so safely retried submissions do not normally send duplicates. The recipient
+address is fixed in the server-side email handler; no recipient environment
+variable is required. Password resets
 and admin invitations use the same SMTP configuration. Keep SMTP credentials
 private. Resend-specific DNS records are not needed for this SMTP setup; remove
 them only after confirming mail works through Hostinger.

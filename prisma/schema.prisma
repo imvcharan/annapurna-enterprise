@@ -89,18 +89,20 @@ model AdminAccessToken {
 }
 
 model Inquiry {
-  id            String        @id @default(cuid())
-  submissionKey String?       @unique
-  name          String
-  email         String
-  phone         String?
-  subject       String
-  details       String?
-  message       String
-  type          InquiryType   @default(GENERAL)
-  status        InquiryStatus @default(NEW)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                    String        @id @default(cuid())
+  submissionKey         String?       @unique
+  contactEmailSentAt    DateTime?
+  contactEmailSendingAt DateTime?
+  name                  String
+  email                 String
+  phone                 String?
+  subject               String
+  details               String?
+  message               String
+  type                  InquiryType   @default(GENERAL)
+  status                InquiryStatus @default(NEW)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   @@index([status, createdAt])
   @@index([createdAt])
@@ -162,6 +164,7 @@ model MediaAsset {
   sizeBytes    Int
   uploadedById String
   createdAt    DateTime  @default(now())
+  deletingAt   DateTime?
   uploadedBy   AdminUser @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
 
   @@index([createdAt])

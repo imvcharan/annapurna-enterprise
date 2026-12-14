@@ -4,6 +4,7 @@ export type FormState = {
   savedId?: string;
   savedName?: string;
   deletedId?: string;
+  deletingId?: string;
   savedSlug?: string;
   submissionKey?: string;
   savedMode?: "draft" | "published";

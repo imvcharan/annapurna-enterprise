@@ -13,8 +13,8 @@ export async function GET(_request: Request, { params }: MediaRouteContext) {
     return new Response("Not found", { status: 404 });
   }
 
-  const asset = await prisma.mediaAsset.findUnique({
-    where: { filename },
+  const asset = await prisma.mediaAsset.findFirst({
+    where: { filename, deletingAt: null },
     select: { filename: true },
   });
   if (!asset) {
