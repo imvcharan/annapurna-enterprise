@@ -2469,6 +2469,10 @@
   gap: 15px;
 }
 
+.storyForm {
+  padding-bottom: 4.5rem;
+}
+
 .storyFormGrid,
 .partnerFormGrid {
   display: grid;
@@ -2482,8 +2486,96 @@
 
 .markdownToolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
   margin: 0.25rem 0 0.65rem;
+}
+
+.markdownFormattingToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #e3ebe4;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: #f7faf7;
+}
+
+.markdownTextarea {
+  min-height: 290px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.markdownToolButton {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid #dce8df;
+  border-radius: 6px;
+  color: #356448;
+  background: #fff;
+  font: inherit;
+  font-size: var(--admin-font-caption);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.markdownToolButton:hover {
+  border-color: #b7cfbd;
+  background: #edf6ef;
+}
+
+.markdownInsertPanel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e3ebe4;
+  background: #fbfcfb;
+}
+
+.markdownInsertPanel > p,
+.markdownInsertPanel > .mediaPathPicker,
+.markdownInsertPanel > .markdownInsertActions {
+  grid-column: 1 / -1;
+}
+
+.markdownInsertPanel > p {
+  margin: 0;
+  color: #68766d;
+  font-size: var(--admin-font-caption);
+}
+
+.markdownInsertPanel label {
+  display: grid;
+  gap: 5px;
+  color: #526157;
+  font-size: var(--admin-font-caption);
+  font-weight: 650;
+}
+
+.markdownInsertPanel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #dfe7e1;
+  border-radius: 6px;
+  color: #29372e;
+  background: #fff;
+  font: inherit;
+  font-size: var(--admin-font-body);
+}
+
+.markdownInsertActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 
 .selectedTab {
@@ -2524,6 +2616,72 @@
 .markdownEditorPreview :global(ul),
 .markdownEditorPreview :global(ol) {
   padding-left: 1.4rem;
+}
+
+.markdownEditorPreview :global(li) {
+  margin: 0.35rem 0;
+}
+
+.markdownEditorPreview :global(li::marker) {
+  color: #398052;
+  font-weight: 700;
+}
+
+.markdownEditorPreview :global(img) {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  height: auto;
+  margin: 1rem auto;
+  border: 1px solid #e3ebe4;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.markdownEditorPreview :global(blockquote) {
+  margin: 1rem 0;
+  padding: 0.25rem 0 0.25rem 0.9rem;
+  border-left: 3px solid #78a482;
+  color: #5b6d60;
+}
+
+.markdownEditorPreview :global(pre) {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  color: #e7f2e9;
+  background: #20372a;
+}
+
+.markdownEditorPreview :global(code) {
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+  background: #edf3ee;
+  font-size: 0.9em;
+}
+
+.markdownEditorPreview :global(pre code) {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+
+.markdownEditorPreview :global(table) {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.markdownEditorPreview :global(th),
+.markdownEditorPreview :global(td) {
+  padding: 7px 9px;
+  border: 1px solid #dfe8df;
+  text-align: left;
+}
+
+.markdownEditorPreview :global(th) {
+  background: #f2f7f2;
 }
 
 .markdownEditorPreview :global(a) {
@@ -2571,6 +2729,40 @@
 .helperText {
   color: #87938b;
   font-size: var(--admin-font-caption);
+}
+
+.warningText {
+  color: #80621e;
+  font-size: var(--admin-font-caption);
+  font-weight: 600;
+}
+
+.storySeoSection {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e3ebe4;
+  border-radius: 10px;
+  background: #f9fbf9;
+}
+
+.storySeoSection h3 {
+  margin: 0;
+  color: #34443a;
+  font-size: 0.95rem;
+}
+
+.storySeoSection > div:first-child p {
+  margin: 4px 0 0;
+  color: #78847b;
+  font-size: var(--admin-font-caption);
+  line-height: 1.5;
+}
+
+.storySeoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .primaryButton {
@@ -2654,6 +2846,24 @@
   margin-top: 4px;
   color: #87938b;
   font-size: 0.72rem;
+}
+
+.storyTable td:first-child .storyImageMissing {
+  color: #a36327;
+  font-weight: 650;
+}
+
+.storyRowActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.storyRowActions > a,
+.storyRowActions > button {
+  min-height: 32px;
+  padding: 0 9px;
+  white-space: nowrap;
 }
 
 .storyStatus {
@@ -2948,6 +3158,20 @@
   .partnerFormGrid,
   .taxonomyForm {
     grid-template-columns: 1fr;
+  }
+
+  .storySeoGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .markdownInsertPanel {
+    grid-template-columns: 1fr;
+  }
+
+  .markdownInsertPanel > p,
+  .markdownInsertPanel > .mediaPathPicker,
+  .markdownInsertPanel > .markdownInsertActions {
+    grid-column: auto;
   }
 
   .storyWideField {

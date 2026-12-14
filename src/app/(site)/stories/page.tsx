@@ -7,10 +7,11 @@ import {
   getPublicStories,
   getPublicStoryTaxonomy,
 } from "@/lib/stories";
+import { STORY_COVER_FALLBACK } from "@/lib/story-presentation";
 import styles from "@/components/site/story-content.module.css";
 
 export const metadata: Metadata = {
-  title: "News & impact stories | Annapurna Enterprises",
+  title: "News & impact stories",
   description:
     "Read updates, case studies, and impact stories from Annapurna Enterprises and its community partners.",
   alternates: { canonical: "/stories" },
@@ -57,7 +58,7 @@ async function StoriesContent({
   await connection();
   const params = await searchParams;
   const rawPage = Array.isArray(params.page) ? "" : params.page ?? "";
-  const parsedPage = Number.parseInt(rawPage, 10);
+  const parsedPage = Number(rawPage);
   const requestedPage =
     Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const rawSearch = Array.isArray(params.q) ? "" : params.q ?? "";
@@ -66,10 +67,7 @@ async function StoriesContent({
   const category = rawCategory.trim().slice(0, 120);
   const rawTag = Array.isArray(params.tag) ? "" : params.tag ?? "";
   const tag = rawTag.trim().slice(0, 120);
-  const [{ stories, total, page, totalPages }, taxonomy] = await Promise.all([
-    getPublicStories(requestedPage, search, category, tag),
-    getPublicStoryTaxonomy(),
-  ]);
+  const taxonomy = await getPublicStoryTaxonomy();
   const selectedCategory = taxonomy.categories.some(
     (option) => option.slug === category,
   )
@@ -78,6 +76,12 @@ async function StoriesContent({
   const selectedTag = taxonomy.tags.some((option) => option.slug === tag)
     ? tag
     : "";
+  const { stories, total, page, totalPages } = await getPublicStories(
+    requestedPage,
+    search,
+    selectedCategory,
+    selectedTag,
+  );
 
   return (
     <main className={styles.main} id="main-content">
@@ -101,30 +105,36 @@ async function StoriesContent({
               defaultValue={search}
             />
           </label>
-          <label>
-            <span>Category</span>
-            <select defaultValue={selectedCategory} name="category">
-              <option value="">All categories</option>
-              {taxonomy.categories.map((option) => (
-                <option key={option.slug} value={option.slug}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Topic</span>
-            <select defaultValue={selectedTag} name="tag">
-              <option value="">All topics</option>
-              {taxonomy.tags.map((option) => (
-                <option key={option.slug} value={option.slug}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit">Search</button>
-          {(search || category || tag) && <Link href="/stories">Clear</Link>}
+          <div className={styles.storyFilterGroup}>
+            <label>
+              <span>Category</span>
+              <select defaultValue={selectedCategory} name="category">
+                <option value="">All categories</option>
+                {taxonomy.categories.map((option) => (
+                  <option key={option.slug} value={option.slug}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Topic</span>
+              <select defaultValue={selectedTag} name="tag">
+                <option value="">All topics</option>
+                {taxonomy.tags.map((option) => (
+                  <option key={option.slug} value={option.slug}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className={styles.storySearchActions}>
+            <button type="submit">Apply filters</button>
+            {(search || selectedCategory || selectedTag) && (
+              <Link href="/stories">Clear</Link>
+            )}
+          </div>
         </form>
         {stories.length === 0 ? (
           <div className={styles.emptyStories}>
@@ -152,17 +162,15 @@ async function StoriesContent({
                   href={`/stories/${story.slug}`}
                   key={story.id}
                 >
-                  {story.imagePath && (
-                    <div className={styles.storyCardImage}>
-                      <Image
-                        alt={story.imageAlt ?? ""}
-                        fill
-                        sizes="(max-width: 620px) 100vw, (max-width: 900px) 50vw, 33vw"
-                        src={story.imagePath}
-                        unoptimized
-                      />
-                    </div>
-                  )}
+                  <div className={styles.storyCardImage}>
+                    <Image
+                      alt={story.imagePath ? story.imageAlt ?? "" : ""}
+                      fill
+                      sizes="(max-width: 620px) 100vw, (max-width: 900px) 50vw, 33vw"
+                      src={story.imagePath ?? STORY_COVER_FALLBACK}
+                      unoptimized
+                    />
+                  </div>
                   <div className={styles.storyCardContent}>
                     <div className={styles.storyCardMeta}>
                       <span>{typeLabel(story.type)}</span>
@@ -193,7 +201,11 @@ async function StoriesContent({
             {totalPages > 1 && (
               <nav className={styles.storyPagination} aria-label="Story pagination">
                   {page > 1 ? (
-                    <Link href={storiesHref(page - 1, search, category, tag)}>← Previous</Link>
+                    <Link
+                      href={storiesHref(page - 1, search, selectedCategory, selectedTag)}
+                    >
+                      ← Previous
+                    </Link>
                 ) : (
                   <span aria-disabled="true">← Previous</span>
                 )}
@@ -201,7 +213,11 @@ async function StoriesContent({
                   Page {page} of {totalPages}
                 </span>
                 {page < totalPages ? (
-                  <Link href={storiesHref(page + 1, search, category, tag)}>Next →</Link>
+                  <Link
+                    href={storiesHref(page + 1, search, selectedCategory, selectedTag)}
+                  >
+                    Next →
+                  </Link>
                 ) : (
                   <span aria-disabled="true">Next →</span>
                 )}
@@ -223,7 +239,10 @@ export default function StoriesPage({
     <Suspense
       fallback={
         <main className={styles.main} id="main-content">
-          <p role="status">Loading stories…</p>
+        <div className={styles.loadingState} role="status">
+          <span className={styles.loadingSpinner} aria-hidden="true" />
+          <span>Loading stories…</span>
+        </div>
         </main>
       }
     >

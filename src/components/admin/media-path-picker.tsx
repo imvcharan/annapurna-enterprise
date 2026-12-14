@@ -76,11 +76,13 @@ export default function MediaPathPicker({
   value,
   label,
   onChange,
+  onSelectionPendingChange,
   searchFromLibrary = true,
 }: {
   value: string;
   label: string;
   onChange: (value: string) => void;
+  onSelectionPendingChange?: (pending: boolean) => void;
   searchFromLibrary?: boolean;
 }) {
   const [availableAssets, setAvailableAssets] = useState<SelectableMediaAsset[]>([]);
@@ -158,19 +160,23 @@ export default function MediaPathPicker({
     setUploadSuccess("");
     if (!file) {
       setFileSelection(null);
+      onSelectionPendingChange?.(false);
       return;
     }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setFileSelection(null);
+      onSelectionPendingChange?.(false);
       setUploadError("Choose a JPG, PNG, or WebP image.");
       return;
     }
     if (file.size < 1 || file.size > 8 * 1024 * 1024) {
       setFileSelection(null);
+      onSelectionPendingChange?.(false);
       setUploadError("Choose an image between 1 byte and 8 MB.");
       return;
     }
     setFileSelection({ file, preview: URL.createObjectURL(file) });
+    onSelectionPendingChange?.(true);
   }
 
   async function uploadSelectedFile() {
@@ -200,6 +206,7 @@ export default function MediaPathPicker({
         ...current.filter((asset) => asset.filename !== uploaded.asset.filename),
       ]);
       setFileSelection(null);
+      onSelectionPendingChange?.(false);
       if (fileInput.current) {
         fileInput.current.value = "";
       }
@@ -263,7 +270,13 @@ export default function MediaPathPicker({
           </div>
         )}
         <div className={styles.mediaPathDetails}>
-          <small>{value ? `Selected: ${value}` : "No image selected"}</small>
+          <small>
+            {value
+              ? `Selected: ${value}`
+              : selectedFile
+                ? "New image not uploaded yet"
+                : "No image selected"}
+          </small>
           {selectedFile && (
             <small className={styles.helperText}>{selectedFile.name} is ready to upload.</small>
           )}
@@ -297,6 +310,7 @@ export default function MediaPathPicker({
           onClick={() => {
             onChange("");
             setFileSelection(null);
+            onSelectionPendingChange?.(false);
             setUploadError("");
             setUploadSuccess("");
           }}
@@ -345,6 +359,7 @@ export default function MediaPathPicker({
                     if (event.target.value) {
                       onChange(`/media/${event.target.value}`);
                       setFileSelection(null);
+                      onSelectionPendingChange?.(false);
                       setUploadError("");
                       setUploadSuccess("");
                     }

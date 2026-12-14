@@ -3,11 +3,13 @@ import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import StoryArticle from "@/components/site/story-article";
+import styles from "@/components/site/story-content.module.css";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import {
   getPublicStoryBySlug,
   getPublicStoryRedirect,
 } from "@/lib/stories";
+import { STORY_COVER_FALLBACK } from "@/lib/story-presentation";
 
 type StoryRouteProps = {
   params: Promise<{ slug: string }>;
@@ -35,12 +37,13 @@ export async function generateMetadata({
   const title = story.seoTitle || story.title;
   const description = story.seoDescription || story.excerpt;
   const canonical = `/stories/${story.slug}`;
-  const image = story.imagePath
-    ? new URL(story.imagePath, SITE_URL).toString()
-    : undefined;
+  const image = new URL(
+    story.imagePath ?? STORY_COVER_FALLBACK,
+    SITE_URL,
+  ).toString();
 
   return {
-    title: `${title} | ${SITE_NAME}`,
+    title,
     description,
     alternates: { canonical },
     openGraph: {
@@ -49,16 +52,21 @@ export async function generateMetadata({
       siteName: SITE_NAME,
       title,
       description,
-      ...(image ? { images: [{ url: image, alt: story.imageAlt ?? "" }] } : {}),
+      images: [
+        {
+          url: image,
+          alt: story.imagePath ? story.imageAlt ?? "" : "",
+        },
+      ],
       ...(story.publishedAt
         ? { publishedTime: story.publishedAt.toISOString() }
         : {}),
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [image],
     },
   };
 }
@@ -82,8 +90,11 @@ export default function StoryPage({ params }: StoryRouteProps) {
   return (
     <Suspense
       fallback={
-        <main id="main-content">
-          <p role="status">Loading story…</p>
+        <main className={styles.main} id="main-content">
+          <div className={styles.loadingState} role="status">
+            <span className={styles.loadingSpinner} aria-hidden="true" />
+            <span>Loading story…</span>
+          </div>
         </main>
       }
     >

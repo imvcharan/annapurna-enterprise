@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import {
   deleteStory,
   restoreStoryRevision,
@@ -46,6 +46,28 @@ function slugFromTitle(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+function isSafeLinkUrl(value: string) {
+  if (!value) {
+    return false;
+  }
+  if (value.startsWith("#")) {
+    return true;
+  }
+  try {
+    const base = new URL("https://annapurna.invalid");
+    if (value.startsWith("//") || value.startsWith("/\\")) {
+      return false;
+    }
+    const parsed = new URL(value, base);
+    if (parsed.origin === base.origin) {
+      return true;
+    }
+    return ["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
 function StoryForm({
   story,
   categories,
@@ -66,7 +88,16 @@ function StoryForm({
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(story?.slug));
   const [body, setBody] = useState(story?.body ?? "");
   const [bodyMode, setBodyMode] = useState<"write" | "preview">("write");
+  const [linkPanelOpen, setLinkPanelOpen] = useState(false);
+  const [linkText, setLinkText] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkError, setLinkError] = useState("");
+  const [imagePanelOpen, setImagePanelOpen] = useState(false);
+  const [inlineImagePath, setInlineImagePath] = useState("");
+  const [inlineImageAlt, setInlineImageAlt] = useState("");
+  const bodyEditor = useRef<HTMLTextAreaElement>(null);
   const [imagePath, setImagePath] = useState(story?.imagePath ?? "");
+  const [coverUploadPending, setCoverUploadPending] = useState(false);
   const [status, setStatus] = useState(story?.status ?? "DRAFT");
   const [storyType, setStoryType] = useState(story?.type ?? "NEWS");
   const [categoryId, setCategoryId] = useState(story?.category?.id ?? "");
@@ -94,9 +125,155 @@ function StoryForm({
   }, [publishAt]);
   const isPubliclyAvailable =
     status === "PUBLISHED";
+  const needsFeaturedImage = status === "PUBLISHED" || status === "SCHEDULED";
+
+  function applyBodyEdit(
+    nextBody: string,
+    selectionStart: number,
+    selectionEnd = selectionStart,
+  ) {
+    setBody(nextBody);
+    requestAnimationFrame(() => {
+      const editor = bodyEditor.current;
+      if (editor) {
+        editor.focus();
+        editor.setSelectionRange(selectionStart, selectionEnd);
+      }
+    });
+  }
+
+  function insertAtCursor(value: string) {
+    const editor = bodyEditor.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? start;
+    const nextBody = `${body.slice(0, start)}${value}${body.slice(end)}`;
+    applyBodyEdit(nextBody, start + value.length);
+  }
+
+  function wrapSelection(before: string, after: string, placeholder: string) {
+    const editor = bodyEditor.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? start;
+    const selected = body.slice(start, end) || placeholder;
+    const value = `${before}${selected}${after}`;
+    const nextBody = `${body.slice(0, start)}${value}${body.slice(end)}`;
+    applyBodyEdit(
+      nextBody,
+      start + before.length,
+      start + before.length + selected.length,
+    );
+  }
+
+  function prefixSelectedLines(prefix: string, placeholder: string) {
+    const editor = bodyEditor.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? start;
+    const lineStart = body.lastIndexOf("\n", start - 1) + 1;
+    let lineEnd = end;
+    if (lineEnd === start) {
+      const nextLineBreak = body.indexOf("\n", start);
+      lineEnd = nextLineBreak === -1 ? body.length : nextLineBreak;
+    } else if (body[lineEnd - 1] === "\n") {
+      lineEnd -= 1;
+    }
+
+    const selected = body.slice(lineStart, lineEnd) || placeholder;
+    const value = selected
+      .split("\n")
+      .map((line) => `${prefix}${line}`)
+      .join("\n");
+    const before = body.slice(0, lineStart);
+    const after = body.slice(lineEnd);
+    const beforeGap =
+      before.length > 0 && !before.endsWith("\n\n") ? "\n" : "";
+    const afterGap = after.startsWith("\n\n")
+      ? ""
+      : after.startsWith("\n")
+        ? "\n"
+        : "\n\n";
+    const insertStart = lineStart + beforeGap.length;
+    const nextBody = `${before}${beforeGap}${value}${afterGap}${after}`;
+    applyBodyEdit(nextBody, insertStart, insertStart + value.length);
+  }
+
+  function insertBlockAtCursor(value: string) {
+    const editor = bodyEditor.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? start;
+    const before = body.slice(0, start);
+    const after = body.slice(end);
+    const beforeGap =
+      before.length === 0 || before.endsWith("\n\n")
+        ? ""
+        : before.endsWith("\n")
+          ? "\n"
+          : "\n\n";
+    const afterGap = after.startsWith("\n\n")
+      ? ""
+      : after.startsWith("\n")
+        ? "\n"
+        : "\n\n";
+    const insertStart = start + beforeGap.length;
+    const nextBody = `${before}${beforeGap}${value}${afterGap}${after}`;
+    applyBodyEdit(nextBody, insertStart + value.length);
+  }
+
+  function openLinkPanel() {
+    const editor = bodyEditor.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? start;
+    setLinkText(body.slice(start, end));
+    setLinkUrl("");
+    setLinkError("");
+    setLinkPanelOpen(true);
+    setImagePanelOpen(false);
+  }
+
+  function insertLink() {
+    const url = linkUrl.trim();
+    if (!isSafeLinkUrl(url)) {
+      setLinkError("Enter a valid website, email, phone, or site-relative URL.");
+      return;
+    }
+
+    const label = linkText.trim() || url;
+    const escapedLabel = label
+      .replaceAll("\\", "\\\\")
+      .replaceAll("[", "\\[")
+      .replaceAll("]", "\\]");
+    const escapedUrl = url
+      .replaceAll(" ", "%20")
+      .replaceAll("(", "%28")
+      .replaceAll(")", "%29");
+    insertAtCursor(`[${escapedLabel}](${escapedUrl})`);
+    setLinkPanelOpen(false);
+  }
+
+  function insertInlineImage() {
+    if (!inlineImagePath) {
+      return;
+    }
+    const escapedAlt = inlineImageAlt
+      .trim()
+      .replaceAll("\\", "\\\\")
+      .replaceAll("[", "\\[")
+      .replaceAll("]", "\\]");
+    insertBlockAtCursor(`![${escapedAlt}](${inlineImagePath})`);
+    setInlineImagePath("");
+    setInlineImageAlt("");
+    setImagePanelOpen(false);
+  }
 
   return (
-    <form action={formAction} className={styles.storyForm}>
+    <form
+      action={formAction}
+      className={styles.storyForm}
+      onSubmit={(event) => {
+        if (coverUploadPending) {
+          event.preventDefault();
+        }
+      }}
+    >
       <input name="id" type="hidden" value={id} />
       <input name="publishedAt" type="hidden" value={publishedAtIso} />
       <input name="imagePath" type="hidden" value={imagePath} />
@@ -231,15 +408,195 @@ function StoryForm({
             </button>
           </div>
           {bodyMode === "write" ? (
-            <textarea
-              aria-label="Story content in Markdown"
-              maxLength={50_000}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder="Write the story using Markdown. Use ## for section headings, - for lists, and [text](https://example.com) for links."
-              required={status === "PUBLISHED" || status === "SCHEDULED"}
-              rows={14}
-              value={body}
-            />
+            <>
+              <div
+                className={styles.markdownFormattingToolbar}
+                role="toolbar"
+                aria-label="Story content formatting"
+              >
+                <button
+                  aria-label="Bold"
+                  className={styles.markdownToolButton}
+                  onClick={() => wrapSelection("**", "**", "bold text")}
+                  title="Bold"
+                  type="button"
+                >
+                  <strong>B</strong>
+                </button>
+                <button
+                  aria-label="Italic"
+                  className={styles.markdownToolButton}
+                  onClick={() => wrapSelection("*", "*", "italic text")}
+                  title="Italic"
+                  type="button"
+                >
+                  <em>I</em>
+                </button>
+                <button
+                  className={styles.markdownToolButton}
+                  onClick={() => prefixSelectedLines("## ", "Section heading")}
+                  type="button"
+                >
+                  Heading
+                </button>
+                <button
+                  className={styles.markdownToolButton}
+                  onClick={() => prefixSelectedLines("- ", "List item")}
+                  type="button"
+                >
+                  Bulleted list
+                </button>
+                <button
+                  className={styles.markdownToolButton}
+                  onClick={() => prefixSelectedLines("1. ", "List item")}
+                  type="button"
+                >
+                  Numbered list
+                </button>
+                <button
+                  className={styles.markdownToolButton}
+                  onClick={() => prefixSelectedLines("> ", "Quote")}
+                  type="button"
+                >
+                  Quote
+                </button>
+                <button
+                  aria-expanded={linkPanelOpen}
+                  className={styles.markdownToolButton}
+                  onClick={openLinkPanel}
+                  type="button"
+                >
+                  Insert link
+                </button>
+                <button
+                  aria-expanded={imagePanelOpen}
+                  className={styles.markdownToolButton}
+                  onClick={() => {
+                    setImagePanelOpen((open) => !open);
+                    setLinkPanelOpen(false);
+                  }}
+                  type="button"
+                >
+                  Insert image
+                </button>
+              </div>
+              {linkPanelOpen && (
+                <div
+                  className={styles.markdownInsertPanel}
+                >
+                  <label>
+                    <span>Link text</span>
+                    <input
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          insertLink();
+                        }
+                      }}
+                      onChange={(event) => setLinkText(event.target.value)}
+                      placeholder="Text to display"
+                      value={linkText}
+                    />
+                  </label>
+                  <label>
+                    <span>Link URL</span>
+                    <input
+                      autoComplete="url"
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          insertLink();
+                        }
+                      }}
+                      onChange={(event) => {
+                        setLinkUrl(event.target.value);
+                        setLinkError("");
+                      }}
+                      placeholder="https://example.com or /contact"
+                      type="text"
+                      value={linkUrl}
+                    />
+                  </label>
+                  {linkError && (
+                    <small className={styles.error} role="alert">
+                      {linkError}
+                    </small>
+                  )}
+                  <div className={styles.markdownInsertActions}>
+                    <button
+                      className={styles.primaryButton}
+                      onClick={insertLink}
+                      type="button"
+                    >
+                      Insert link
+                    </button>
+                    <button
+                      className={styles.textButton}
+                      onClick={() => {
+                        setLinkPanelOpen(false);
+                        setLinkError("");
+                      }}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+              {imagePanelOpen && (
+                <div className={styles.markdownInsertPanel}>
+                  <p>
+                    Choose or upload an image, then insert it at the text cursor.
+                  </p>
+                  <MediaPathPicker
+                    label="Inline story image"
+                    onChange={setInlineImagePath}
+                    value={inlineImagePath}
+                  />
+                  <label className={styles.markdownInsertField}>
+                    <span>Image description (alt text)</span>
+                    <input
+                      maxLength={300}
+                      onChange={(event) => setInlineImageAlt(event.target.value)}
+                      placeholder="Describe the image for accessibility"
+                      value={inlineImageAlt}
+                    />
+                  </label>
+                  <div className={styles.markdownInsertActions}>
+                    <button
+                      className={styles.primaryButton}
+                      disabled={!inlineImagePath}
+                      onClick={insertInlineImage}
+                      type="button"
+                    >
+                      Insert image in story
+                    </button>
+                    <button
+                      className={styles.textButton}
+                      onClick={() => {
+                        setImagePanelOpen(false);
+                        setInlineImagePath("");
+                        setInlineImageAlt("");
+                      }}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+              <textarea
+                aria-label="Story content in Markdown"
+                className={styles.markdownTextarea}
+                maxLength={50_000}
+                onChange={(event) => setBody(event.target.value)}
+                placeholder="Write the story. Use blank lines between paragraphs, or use the toolbar to format, link, and insert images."
+                ref={bodyEditor}
+                required={status === "PUBLISHED" || status === "SCHEDULED"}
+                rows={14}
+                value={body}
+              />
+            </>
           ) : (
             <div className={styles.markdownEditorPreview}>
               {body.trim() ? (
@@ -249,10 +606,13 @@ function StoryForm({
               )}
             </div>
           )}
-          <small>Markdown is rendered safely; raw HTML is not allowed.</small>
+          <small>
+            Use blank lines between paragraphs and ## for section headings.
+            Markdown is rendered safely; raw HTML is not allowed.
+          </small>
         </div>
         <fieldset className={`${styles.jsonField} ${styles.storyTagField}`}>
-          <legend>Topics</legend>
+          <legend>Topics (optional)</legend>
           {tags.length === 0 ? (
             <small>
               Add topics in Stories → Taxonomies before assigning them.
@@ -279,15 +639,33 @@ function StoryForm({
               ))}
             </div>
           )}
-          <small>Choose up to 10 managed topics.</small>
+          <small>
+            Choose up to 10 topics to organize and filter stories. These are not
+            SEO keywords.
+          </small>
         </fieldset>
         <div className={styles.jsonField}>
-          <span>Cover image</span>
+          <span>Featured image (cover)</span>
+          <small className={styles.helperText}>
+            Shown above the article and on story cards. Use Insert image to add
+            separate images inside the story body.
+          </small>
           <MediaPathPicker
-            label="Cover image path"
+            label="Featured image"
             onChange={setImagePath}
+            onSelectionPendingChange={setCoverUploadPending}
             value={imagePath}
           />
+          {coverUploadPending && (
+            <small className={styles.warningText} role="status">
+              Upload and select this image before saving the story.
+            </small>
+          )}
+          {!imagePath && needsFeaturedImage && !coverUploadPending && (
+            <small className={styles.warningText} role="status">
+              A featured image is required before this story can be published.
+            </small>
+          )}
         </div>
         <label className={styles.jsonField}>
           <span>Cover image description</span>
@@ -297,27 +675,6 @@ function StoryForm({
             onChange={(event) => setImageAlt(event.target.value)}
             placeholder="Describe the image for accessibility"
             value={imageAlt}
-          />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Search title</span>
-          <input
-            maxLength={180}
-            name="seoTitle"
-            onChange={(event) => setSeoTitle(event.target.value)}
-            placeholder="Optional; defaults to the story title"
-            value={seoTitle}
-          />
-        </label>
-        <label className={styles.jsonField}>
-          <span>Search description</span>
-          <textarea
-            maxLength={320}
-            name="seoDescription"
-            onChange={(event) => setSeoDescription(event.target.value)}
-            placeholder="Optional; defaults to the summary"
-            rows={3}
-            value={seoDescription}
           />
         </label>
         <label className={styles.jsonField}>
@@ -362,6 +719,41 @@ function StoryForm({
         </label>
       </div>
 
+      <section className={styles.storySeoSection} aria-labelledby="story-seo-title">
+        <div>
+          <h3 id="story-seo-title">Search engine optimization (SEO)</h3>
+          <p>
+            Optional search and social preview details. Leave blank to use the
+            story title and summary.
+          </p>
+        </div>
+        <div className={styles.storySeoGrid}>
+          <label className={styles.jsonField}>
+            <span>SEO title</span>
+            <input
+              maxLength={180}
+              name="seoTitle"
+              onChange={(event) => setSeoTitle(event.target.value)}
+              placeholder="Defaults to the story title"
+              value={seoTitle}
+            />
+            <small>{seoTitle.length}/180 characters</small>
+          </label>
+          <label className={styles.jsonField}>
+            <span>SEO description</span>
+            <textarea
+              maxLength={320}
+              name="seoDescription"
+              onChange={(event) => setSeoDescription(event.target.value)}
+              placeholder="Defaults to the story summary"
+              rows={3}
+              value={seoDescription}
+            />
+            <small>{seoDescription.length}/320 characters</small>
+          </label>
+        </div>
+      </section>
+
       {state.error && (
         <p className={styles.error} role="alert">
           {state.error}
@@ -378,7 +770,14 @@ function StoryForm({
             ? `Last edited ${new Date(story.updatedAt).toLocaleString("en-IN")}`
             : "Save as a draft first to preview before publishing."}
         </p>
-        <button disabled={pending} type="submit">
+        <button
+          disabled={
+            pending ||
+            coverUploadPending ||
+            (needsFeaturedImage && !imagePath)
+          }
+          type="submit"
+        >
           {pending
             ? "Saving…"
             : status === "SCHEDULED"
@@ -573,6 +972,11 @@ export default function StoryManager({
                   <td>
                     <strong>{story.title || "Untitled story"}</strong>
                     <small>/stories/{story.slug}</small>
+                    {!story.imagePath && (
+                      <small className={styles.storyImageMissing}>
+                        Featured image needed
+                      </small>
+                    )}
                   </td>
                   <td>{story.type.replaceAll("_", " ").toLowerCase()}</td>
                   <td>
@@ -585,16 +989,30 @@ export default function StoryManager({
                   </td>
                   <td>{new Date(story.updatedAt).toLocaleDateString("en-IN")}</td>
                   <td>
-                    <button
-                      className={styles.textButton}
-                      onClick={() => {
-                        setCreating(false);
-                        setSelectedId(story.id);
-                      }}
-                      type="button"
-                    >
-                      Edit
-                    </button>
+                    <div className={styles.storyRowActions}>
+                      <Link
+                        className={styles.secondaryButton}
+                        href={
+                          story.status === "PUBLISHED"
+                            ? `/stories/${encodeURIComponent(story.slug)}`
+                            : `/admin/story-preview/${encodeURIComponent(story.slug)}`
+                        }
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {story.status === "PUBLISHED" ? "View" : "Preview"}
+                      </Link>
+                      <button
+                        className={styles.textButton}
+                        onClick={() => {
+                          setCreating(false);
+                          setSelectedId(story.id);
+                        }}
+                        type="button"
+                      >
+                        Edit
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

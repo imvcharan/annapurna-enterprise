@@ -190,6 +190,12 @@ export async function saveStory(
     if (!story.excerpt || !story.body) {
       return { error: "Add an excerpt and story content before publishing." };
     }
+    if (!story.imagePath) {
+      return {
+        error:
+          "Add a featured image before publishing or scheduling this story.",
+      };
+    }
     if (story.status === "PUBLISHED" && !publishedAt) {
       return { error: "Set a publish date before publishing this story." };
     }
