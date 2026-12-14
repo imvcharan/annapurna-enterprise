@@ -36,6 +36,8 @@ function TaxonomyForm({
   const action: TaxonomyAction =
     kind === "category" ? saveStoryCategory : saveStoryTag;
   const [state, formAction, pending] = useActionState(action, {});
+  const [name, setName] = useState(item?.name ?? "");
+  const [slug, setSlug] = useState(item?.slug ?? "");
 
   return (
     <form action={formAction} className={styles.taxonomyForm}>
@@ -43,20 +45,22 @@ function TaxonomyForm({
       <label className={styles.jsonField}>
         <span>{kind === "category" ? "Category name" : "Topic name"}</span>
         <input
-          defaultValue={item?.name ?? ""}
           maxLength={80}
           name="name"
+          onChange={(event) => setName(event.target.value)}
           required
+          value={name}
         />
       </label>
       <label className={styles.jsonField}>
         <span>URL key</span>
         <input
-          defaultValue={item?.slug ?? ""}
           maxLength={120}
           name="slug"
+          onChange={(event) => setSlug(event.target.value)}
           readOnly={Boolean(item)}
           required
+          value={slug}
         />
         <small>
           URL keys stay fixed after creation so existing topic links keep working.

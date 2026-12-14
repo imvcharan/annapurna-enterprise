@@ -41,11 +41,24 @@ function MediaAssetCard({
     deleteMediaAsset,
     {},
   );
-  const [renameState, renameAction, renamePending] = useActionState<FormState, FormData>(
-    updateMediaAsset,
-    {},
-  );
   const [editingName, setEditingName] = useState(false);
+  const [name, setName] = useState(asset.originalName);
+  const renameActionHandler = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await updateMediaAsset(previousState, formData);
+      if (result.savedId && result.savedName) {
+        onRenamed(result.savedId, result.savedName);
+        setName(result.savedName);
+        setEditingName(false);
+      }
+      return result;
+    },
+    [onRenamed],
+  );
+  const [renameState, renameAction, renamePending] = useActionState<
+    FormState,
+    FormData
+  >(renameActionHandler, {});
 
   useEffect(() => {
     if (deleteState.deletedId) {
@@ -61,12 +74,6 @@ function MediaAssetCard({
     deleteState.success,
     onDeleted,
   ]);
-  useEffect(() => {
-    if (renameState.savedId && renameState.savedName) {
-      onRenamed(renameState.savedId, renameState.savedName);
-    }
-  }, [onRenamed, renameState.savedId, renameState.savedName]);
-
   return (
     <li className={styles.mediaCard}>
       <Image
@@ -89,10 +96,11 @@ function MediaAssetCard({
               <span className={styles.srOnly}>Image name</span>
               <input
                 autoFocus
-                defaultValue={asset.originalName}
                 maxLength={120}
                 name="name"
+                onChange={(event) => setName(event.target.value)}
                 required
+                value={name}
               />
             </label>
             <button
@@ -105,7 +113,10 @@ function MediaAssetCard({
             <button
               className={styles.secondaryButton}
               disabled={renamePending}
-              onClick={() => setEditingName(false)}
+              onClick={() => {
+                setName(asset.originalName);
+                setEditingName(false);
+              }}
               type="button"
             >
               Cancel
@@ -114,7 +125,10 @@ function MediaAssetCard({
         ) : (
           <button
             className={styles.textButton}
-            onClick={() => setEditingName(true)}
+            onClick={() => {
+              setName(asset.originalName);
+              setEditingName(true);
+            }}
             type="button"
           >
             Edit name

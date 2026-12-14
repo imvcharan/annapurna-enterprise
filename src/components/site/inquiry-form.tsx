@@ -1,14 +1,42 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { submitInquiry } from "@/app/actions";
+import type { FormState } from "@/lib/form-state";
 import styles from "./inquiry-form.module.css";
 
 export default function InquiryForm() {
-  const [state, formAction, pending] = useActionState(submitInquiry, {});
+  const [values, setValues] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    subject: "",
+    message: "",
+  });
+  const [submissionKey, setSubmissionKey] = useState("");
+
+  const action = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await submitInquiry(previousState, formData);
+      if (result.success) {
+        setValues({ name: "", email: "", phone: "", subject: "", message: "" });
+        setSubmissionKey(crypto.randomUUID());
+      } else if (result.submissionKey) {
+        setSubmissionKey(result.submissionKey);
+      }
+      return result;
+    },
+    [],
+  );
+  const [state, formAction, pending] = useActionState(action, {});
+
+  function updateValue(field: keyof typeof values, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+  }
 
   return (
     <form className={styles.form} action={formAction}>
+      <input name="submissionKey" type="hidden" value={submissionKey} />
       <div className={styles.formHeading}>
         <p>Send us a message</p>
         <h3>How can we help?</h3>
@@ -21,7 +49,9 @@ export default function InquiryForm() {
             maxLength={120}
             minLength={2}
             name="name"
+            onChange={(event) => updateValue("name", event.target.value)}
             required
+            value={values.name}
           />
         </label>
         <label>
@@ -30,13 +60,22 @@ export default function InquiryForm() {
             autoComplete="email"
             maxLength={254}
             name="email"
+            onChange={(event) => updateValue("email", event.target.value)}
             required
             type="email"
+            value={values.email}
           />
         </label>
         <label>
           <span>Phone</span>
-          <input autoComplete="tel" maxLength={40} name="phone" type="tel" />
+          <input
+            autoComplete="tel"
+            maxLength={40}
+            name="phone"
+            onChange={(event) => updateValue("phone", event.target.value)}
+            type="tel"
+            value={values.phone}
+          />
         </label>
         <label>
           <span>Subject *</span>
@@ -44,8 +83,10 @@ export default function InquiryForm() {
             minLength={2}
             name="subject"
             maxLength={160}
+            onChange={(event) => updateValue("subject", event.target.value)}
             required
             placeholder="e.g. product quote, CSR partnership, support..."
+            value={values.subject}
           />
         </label>
         <label className={styles.messageField}>
@@ -55,8 +96,10 @@ export default function InquiryForm() {
             name="message"
             maxLength={5000}
             required
+            onChange={(event) => updateValue("message", event.target.value)}
             rows={4}
             placeholder="Share a little about your program and timeline."
+            value={values.message}
           />
         </label>
       </div>

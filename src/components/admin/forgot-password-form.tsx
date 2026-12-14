@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
+import { useState } from "react";
 import { requestPasswordReset } from "@/app/admin/account-actions";
 import styles from "@/app/admin/admin.module.css";
 
 export default function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(requestPasswordReset, {});
+  const [email, setEmail] = useState("");
 
   return (
     <form action={formAction} className={styles.form}>
@@ -14,8 +16,10 @@ export default function ForgotPasswordForm() {
         <input
           autoComplete="email"
           name="email"
+          onChange={(event) => setEmail(event.target.value)}
           required
           type="email"
+          value={email}
         />
       </label>
       {state.error && (

@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import {
   deactivateAdmin,
   inviteAdmin,
   resendAdminInvitation,
   updateAdminRole,
 } from "@/app/admin/account-actions";
+import type { FormState } from "@/lib/form-state";
 import styles from "@/app/admin/admin.module.css";
 
 export type AdminMember = {
@@ -24,6 +25,8 @@ export type AdminMember = {
 
 function InviteAdminForm() {
   const [state, formAction, pending] = useActionState(inviteAdmin, {});
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"EDITOR" | "ADMIN">("EDITOR");
 
   return (
     <form action={formAction} className={styles.inviteForm}>
@@ -33,14 +36,22 @@ function InviteAdminForm() {
           autoComplete="email"
           maxLength={254}
           name="email"
+          onChange={(event) => setEmail(event.target.value)}
           placeholder="name@organization.org"
           required
           type="email"
+          value={email}
         />
       </label>
       <label>
         Access level
-        <select defaultValue="EDITOR" name="role">
+        <select
+          name="role"
+          onChange={(event) =>
+            setRole(event.target.value === "ADMIN" ? "ADMIN" : "EDITOR")
+          }
+          value={role}
+        >
           <option value="EDITOR">Editor · public content only</option>
           <option value="ADMIN">Admin · content and inquiries</option>
         </select>
@@ -69,7 +80,21 @@ function MemberRoleForm({
   member: AdminMember;
   isCurrentUser: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(updateAdminRole, {});
+  const [role, setRole] = useState<"ADMIN" | "EDITOR">(
+    member.role === "ADMIN" ? "ADMIN" : "EDITOR",
+  );
+  const action = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await updateAdminRole(previousState, formData);
+      if (result.success) {
+        setRole(formData.get("role") === "ADMIN" ? "ADMIN" : "EDITOR");
+      }
+      return result;
+    },
+    [],
+  );
+  const [state, formAction, pending] = useActionState(action, {});
+
   if (member.role === "SUPERADMIN") {
     return <span className={styles.roleBadge}>Superadmin</span>;
   }
@@ -84,7 +109,14 @@ function MemberRoleForm({
   return (
     <form action={formAction} className={styles.memberRoleForm}>
       <input name="id" type="hidden" value={member.id} />
-      <select aria-label={`Role for ${member.email}`} defaultValue={member.role} name="role">
+      <select
+        aria-label={`Role for ${member.email}`}
+        name="role"
+        onChange={(event) =>
+          setRole(event.target.value === "ADMIN" ? "ADMIN" : "EDITOR")
+        }
+        value={role}
+      >
         <option value="ADMIN">Admin</option>
         <option value="EDITOR">Editor</option>
       </select>

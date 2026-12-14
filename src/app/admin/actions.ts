@@ -313,3 +313,64 @@ export async function deleteInquiry(
   revalidatePath("/admin");
   return { success: "Inquiry permanently deleted and recorded in activity." };
 }
+
+export async function updateInquiryStatus(
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const admin = await requireInquiryManager();
+  const parsed = z.object({
+    id: z.string().trim().min(1).max(64),
+    status: z.enum(["NEW", "IN_PROGRESS", "RESOLVED"]),
+  }).safeParse({
+    id: formData.get("id"),
+    status: formData.get("status"),
+  });
+  if (!parsed.success) {
+    return { error: "Choose an inquiry and a valid status." };
+  }
+
+  try {
+    const changed = await prisma.$transaction(async (transaction) => {
+      const inquiry = await transaction.inquiry.findUnique({
+        where: { id: parsed.data.id },
+        select: { id: true, status: true },
+      });
+      if (!inquiry) {
+        throw new Error("INQUIRY_NOT_FOUND");
+      }
+      if (inquiry.status === parsed.data.status) {
+        return false;
+      }
+
+      await transaction.inquiry.update({
+        where: { id: inquiry.id },
+        data: { status: parsed.data.status },
+      });
+      await transaction.adminAuditLog.create({
+        data: {
+          actorId: admin.id,
+          action: "inquiry.status.update",
+          entity: "inquiry",
+          entityId: inquiry.id,
+          metadata: { from: inquiry.status, to: parsed.data.status },
+        },
+      });
+      return true;
+    });
+
+    revalidatePath("/admin");
+    return {
+      success: changed ? "Inquiry status updated." : "Inquiry already has that status.",
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message === "INQUIRY_NOT_FOUND") {
+      return { error: "This inquiry no longer exists. Refresh the list." };
+    }
+    console.error(
+      "Inquiry status could not be updated.",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return { error: "We couldn't update this inquiry. Please try again." };
+  }
+}

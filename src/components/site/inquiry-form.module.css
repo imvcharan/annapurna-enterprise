@@ -52,10 +52,11 @@
   font-size: 0.85rem;
 }
 
-.fieldGrid input:focus,
-.fieldGrid textarea:focus {
+.fieldGrid input:focus-visible,
+.fieldGrid textarea:focus-visible {
   border-color: var(--color-leaf);
-  outline: 2px solid rgb(50 141 63 / 15%);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .fieldGrid textarea {

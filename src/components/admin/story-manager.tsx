@@ -68,6 +68,17 @@ function StoryForm({
   const [bodyMode, setBodyMode] = useState<"write" | "preview">("write");
   const [imagePath, setImagePath] = useState(story?.imagePath ?? "");
   const [status, setStatus] = useState(story?.status ?? "DRAFT");
+  const [storyType, setStoryType] = useState(story?.type ?? "NEWS");
+  const [categoryId, setCategoryId] = useState(story?.category?.id ?? "");
+  const [excerpt, setExcerpt] = useState(story?.excerpt ?? "");
+  const [tagIds, setTagIds] = useState(
+    story?.tags.map((tag) => tag.id) ?? [],
+  );
+  const [imageAlt, setImageAlt] = useState(story?.imageAlt ?? "");
+  const [seoTitle, setSeoTitle] = useState(story?.seoTitle ?? "");
+  const [seoDescription, setSeoDescription] = useState(
+    story?.seoDescription ?? "",
+  );
   const [publishAt, setPublishAt] = useState(
     utcDateTimeValue(story?.publishedAt ?? null),
   );
@@ -156,7 +167,11 @@ function StoryForm({
         </label>
         <label className={styles.jsonField}>
           <span>Story type</span>
-          <select defaultValue={story?.type ?? "NEWS"} name="type">
+          <select
+            name="type"
+            onChange={(event) => setStoryType(event.target.value as typeof storyType)}
+            value={storyType}
+          >
             <option value="NEWS">News</option>
             <option value="IMPACT_STORY">Impact story</option>
             <option value="CASE_STUDY">Case study</option>
@@ -165,8 +180,9 @@ function StoryForm({
         <label className={styles.jsonField}>
           <span>Category</span>
           <select
-            defaultValue={story?.category?.id ?? ""}
             name="categoryId"
+            onChange={(event) => setCategoryId(event.target.value)}
+            value={categoryId}
           >
             <option value="">No category</option>
             {categories.map((category) => (
@@ -184,12 +200,13 @@ function StoryForm({
         <label className={`${styles.jsonField} ${styles.storyWideField}`}>
           <span>Short summary</span>
           <textarea
-            defaultValue={story?.excerpt ?? ""}
             maxLength={500}
             name="excerpt"
+            onChange={(event) => setExcerpt(event.target.value)}
             placeholder="A clear summary for story cards and search results."
             required={status === "PUBLISHED" || status === "SCHEDULED"}
             rows={3}
+            value={excerpt}
           />
         </label>
         <div className={`${styles.jsonField} ${styles.storyWideField}`}>
@@ -245,10 +262,15 @@ function StoryForm({
               {tags.map((tag) => (
                 <label key={tag.id}>
                   <input
-                    defaultChecked={story?.tags.some(
-                      (current) => current.id === tag.id,
-                    )}
+                    checked={tagIds.includes(tag.id)}
                     name="tagIds"
+                    onChange={(event) => {
+                      setTagIds((current) =>
+                        event.target.checked
+                          ? [...current, tag.id]
+                          : current.filter((id) => id !== tag.id),
+                      );
+                    }}
                     type="checkbox"
                     value={tag.id}
                   />
@@ -270,29 +292,32 @@ function StoryForm({
         <label className={styles.jsonField}>
           <span>Cover image description</span>
           <input
-            defaultValue={story?.imageAlt ?? ""}
             maxLength={300}
             name="imageAlt"
+            onChange={(event) => setImageAlt(event.target.value)}
             placeholder="Describe the image for accessibility"
+            value={imageAlt}
           />
         </label>
         <label className={styles.jsonField}>
           <span>Search title</span>
           <input
-            defaultValue={story?.seoTitle ?? ""}
             maxLength={180}
             name="seoTitle"
+            onChange={(event) => setSeoTitle(event.target.value)}
             placeholder="Optional; defaults to the story title"
+            value={seoTitle}
           />
         </label>
         <label className={styles.jsonField}>
           <span>Search description</span>
           <textarea
-            defaultValue={story?.seoDescription ?? ""}
             maxLength={320}
             name="seoDescription"
+            onChange={(event) => setSeoDescription(event.target.value)}
             placeholder="Optional; defaults to the summary"
             rows={3}
+            value={seoDescription}
           />
         </label>
         <label className={styles.jsonField}>
@@ -304,7 +329,8 @@ function StoryForm({
               setStatus(nextStatus);
               if (
                 nextStatus === "PUBLISHED" &&
-                (!publishAt || new Date(publishAt).getTime() > Date.now())
+                (!publishAt ||
+                  new Date(`${publishAt}:00Z`).getTime() > Date.now())
               ) {
                 setPublishAt(utcDateTimeValue(new Date().toISOString()));
               }

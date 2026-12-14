@@ -55,8 +55,7 @@ export async function deleteMediaAsset(
     return { error: "Media storage is unavailable; the image was not deleted." };
   }
 
-  let filename: string;
-  let originalName: string;
+  let fileRemoved = false;
   try {
     const deletedAsset = await prisma.$transaction(
       async (transaction) => {
@@ -69,13 +68,17 @@ export async function deleteMediaAsset(
         }
 
         const path = `/media/${asset.filename}`;
-        const [story, partner, documents] = await Promise.all([
+        const [story, partner, revision, documents] = await Promise.all([
           transaction.storyPost.findFirst({
             where: { imagePath: path },
             select: { id: true },
           }),
           transaction.partner.findFirst({
             where: { logoPath: path },
+            select: { id: true },
+          }),
+          transaction.storyRevision.findFirst({
+            where: { snapshot: { path: ["imagePath"], equals: path } },
             select: { id: true },
           }),
           transaction.cmsDocument.findMany({
@@ -85,6 +88,7 @@ export async function deleteMediaAsset(
         if (
           story ||
           partner ||
+          revision ||
           documents.some(
             (document) =>
               containsMediaReference(document.content, path) ||
@@ -93,8 +97,34 @@ export async function deleteMediaAsset(
         ) {
           return {
             error:
-              "This image is used by a page, story, partner, or saved draft. Replace those references before deleting it.",
+              "This image is used by a page, story, partner, saved draft, or story revision. Replace those references before deleting it.",
           };
+        }
+
+        const destination = resolve(directory, asset.filename);
+        if (!destination.startsWith(`${directory}${sep}`)) {
+          console.error("Stored media filename resolved outside the media directory.");
+          return {
+            error: "The image path is invalid. The library entry was not removed.",
+          };
+        }
+
+        try {
+          await unlink(destination);
+          fileRemoved = true;
+        } catch (error) {
+          if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+            fileRemoved = true;
+          } else {
+            console.error(
+              "Media file could not be removed from storage.",
+              error instanceof Error ? error.message : "Unknown error",
+            );
+            return {
+              error:
+                "The image file could not be deleted. It remains in the library so you can retry.",
+            };
+          }
         }
 
         await transaction.mediaAsset.delete({ where: { id: parsedId.data } });
@@ -115,47 +145,22 @@ export async function deleteMediaAsset(
     if ("error" in deletedAsset) {
       return { error: deletedAsset.error };
     }
-    filename = deletedAsset.filename;
-    originalName = deletedAsset.originalName;
+    revalidatePath("/admin");
+    return {
+      success: `${deletedAsset.originalName} was deleted.`,
+      deletedId: parsedId.data,
+    };
   } catch (error) {
     console.error(
       "Media asset could not be deleted.",
       error instanceof Error ? error.message : "Unknown error",
     );
-    return { error: "We couldn't delete this image. Please try again." };
-  }
-
-  const destination = resolve(directory, filename);
-  if (!destination.startsWith(`${directory}${sep}`)) {
-    console.error("Stored media filename resolved outside the media directory.");
-    revalidatePath("/admin");
     return {
-      error: "The image was removed from the library, but its file could not be cleaned up.",
-      deletedId: parsedId.data,
+      error: fileRemoved
+        ? "The image file is gone, but its library record could not be removed. Retry to finish deleting it."
+        : "We couldn't delete this image. Please try again.",
     };
   }
-
-  try {
-    await unlink(destination);
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
-      console.error(
-        "Deleted media file could not be removed from storage.",
-        error instanceof Error ? error.message : "Unknown error",
-      );
-      revalidatePath("/admin");
-      return {
-        error: "The image was removed from the library, but its stored file could not be deleted.",
-        deletedId: parsedId.data,
-      };
-    }
-  }
-
-  revalidatePath("/admin");
-  return {
-    success: `${originalName} was deleted.`,
-    deletedId: parsedId.data,
-  };
 }
 
 export async function updateMediaAsset(

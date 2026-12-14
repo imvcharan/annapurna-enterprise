@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { useCallback, useState } from "react";
-import { deleteInquiry } from "@/app/admin/actions";
+import { useActionState, useCallback, useState } from "react";
+import { deleteInquiry, updateInquiryStatus } from "@/app/admin/actions";
 import type { FormState } from "@/lib/form-state";
 import styles from "@/app/admin/admin.module.css";
 
@@ -19,6 +18,10 @@ export type AdminInquiry = {
   status: "NEW" | "IN_PROGRESS" | "RESOLVED";
   createdAt: string;
 };
+
+function isInquiryStatus(value: string): value is AdminInquiry["status"] {
+  return value === "NEW" || value === "IN_PROGRESS" || value === "RESOLVED";
+}
 
 function InquiryDeleteForm({
   inquiry,
@@ -87,6 +90,65 @@ function inquiryPageHref(
   return `/admin?${params}`;
 }
 
+function InquiryStatusForm({ inquiry }: { inquiry: AdminInquiry }) {
+  const [status, setStatus] = useState(inquiry.status);
+  const action = useCallback(
+    async (previousState: FormState, formData: FormData) => {
+      const result = await updateInquiryStatus(previousState, formData);
+      const submittedStatus = formData.get("status");
+      if (
+        result.success &&
+        typeof submittedStatus === "string" &&
+        isInquiryStatus(submittedStatus)
+      ) {
+        setStatus(submittedStatus);
+      }
+      return result;
+    },
+    [],
+  );
+  const [state, formAction, pending] = useActionState(action, {});
+
+  return (
+    <form action={formAction} className={styles.inquiryStatusForm}>
+      <input name="id" type="hidden" value={inquiry.id} />
+      <div className={styles.inquiryStatusActions}>
+        <select
+          aria-label={`Follow-up status for ${inquiry.name}`}
+          name="status"
+          onChange={(event) => {
+            if (isInquiryStatus(event.target.value)) {
+              setStatus(event.target.value);
+            }
+          }}
+          value={status}
+        >
+          <option value="NEW">New</option>
+          <option value="IN_PROGRESS">In progress</option>
+          <option value="RESOLVED">Resolved</option>
+        </select>
+        <button
+          className={styles.secondaryButton}
+          disabled={pending || status === inquiry.status}
+          type="submit"
+        >
+          {pending ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {state.error && (
+        <small className={styles.error} role="alert">
+          {state.error}
+        </small>
+      )}
+      {state.success && (
+        <small className={styles.success} role="status">
+          {state.success}
+        </small>
+      )}
+    </form>
+  );
+}
+
 function InquiryRow({
   inquiry,
   onDeleteStart,
@@ -145,6 +207,10 @@ function InquiryRow({
         >
           {statusLabel}
         </span>
+        <InquiryStatusForm
+          inquiry={inquiry}
+          key={`${inquiry.id}:${inquiry.status}`}
+        />
       </div>
       <div className={styles.inquiryCell} data-label="Actions" role="cell">
         <InquiryDeleteForm

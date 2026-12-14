@@ -31,7 +31,14 @@ function PartnerForm({
     {},
   );
   const [imagePath, setImagePath] = useState(partner?.logoPath ?? "");
+  const [name, setName] = useState(partner?.name ?? "");
+  const [websiteUrl, setWebsiteUrl] = useState(partner?.websiteUrl ?? "");
+  const [sortOrder, setSortOrder] = useState(
+    String(partner ? partner.sortOrder + 1 : nextSortOrder),
+  );
+  const [isVisible, setIsVisible] = useState(partner?.isVisible ?? true);
   const id = state.savedId ?? partner?.id ?? "";
+  const isEditing = Boolean(id);
 
   return (
     <form action={formAction} className={styles.partnerForm}>
@@ -41,37 +48,40 @@ function PartnerForm({
         <button className={styles.secondaryButton} onClick={onBack} type="button">
           ← All partners
         </button>
-        <strong>{partner ? "Edit partner" : "Add partner"}</strong>
+        <strong>{isEditing ? "Edit partner" : "Add partner"}</strong>
       </div>
       <div className={styles.partnerFormGrid}>
         <label className={styles.jsonField}>
           <span>Organization name</span>
           <input
-            defaultValue={partner?.name ?? ""}
             maxLength={160}
             name="name"
+            onChange={(event) => setName(event.target.value)}
             required
+            value={name}
           />
         </label>
         <label className={styles.jsonField}>
           <span>Website URL <small>(optional)</small></span>
           <input
-            defaultValue={partner?.websiteUrl ?? ""}
             maxLength={500}
             name="websiteUrl"
+            onChange={(event) => setWebsiteUrl(event.target.value)}
             placeholder="https://example.org"
             type="url"
+            value={websiteUrl}
           />
         </label>
         <label className={styles.jsonField}>
           <span>Carousel position</span>
           <input
-            defaultValue={partner ? partner.sortOrder + 1 : nextSortOrder}
             max={1000}
             min={1}
             name="sortOrder"
+            onChange={(event) => setSortOrder(event.target.value)}
             required
             type="number"
+            value={sortOrder}
           />
         </label>
         <div className={styles.jsonField}>
@@ -84,8 +94,9 @@ function PartnerForm({
         </div>
         <label className={styles.booleanField}>
           <input
-            defaultChecked={partner?.isVisible ?? true}
+            checked={isVisible}
             name="isVisible"
+            onChange={(event) => setIsVisible(event.target.checked)}
             type="checkbox"
           />
           <span>Show this partner in the public carousel</span>
@@ -104,7 +115,7 @@ function PartnerForm({
       <div className={styles.editorFooter}>
         <p>Changes appear on the website after saving.</p>
         <button disabled={pending || !imagePath} type="submit">
-          {pending ? "Saving…" : partner ? "Save partner" : "Add partner"}
+          {pending ? "Saving…" : isEditing ? "Save partner" : "Add partner"}
         </button>
       </div>
     </form>

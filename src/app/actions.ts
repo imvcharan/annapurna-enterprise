@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/form-state";
@@ -13,6 +15,37 @@ const inquirySchema = z.object({
   subject: z.string().trim().min(2).max(160),
   message: z.string().trim().min(10).max(5000),
 });
+
+type InquiryEmailFields = z.infer<typeof inquirySchema>;
+type SavedInquiryFields = Pick<
+  InquiryEmailFields,
+  "name" | "email" | "subject" | "message"
+> & { phone: string | null };
+
+function isSameInquirySubmission(
+  existing: SavedInquiryFields,
+  submitted: InquiryEmailFields,
+) {
+  return (
+    existing.name === submitted.name &&
+    existing.email === submitted.email &&
+    existing.phone === (submitted.phone || null) &&
+    existing.subject === submitted.subject &&
+    existing.message === submitted.message
+  );
+}
+
+function emailFieldsFromSavedInquiry(
+  inquiry: SavedInquiryFields,
+): InquiryEmailFields {
+  return {
+    name: inquiry.name,
+    email: inquiry.email,
+    phone: inquiry.phone ?? "",
+    subject: inquiry.subject,
+    message: inquiry.message,
+  };
+}
 
 function getEmailErrorDetails(error: unknown): Record<string, string | number> {
   if (!(error instanceof Error)) {
@@ -57,6 +90,12 @@ export async function submitInquiry(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const parsedSubmissionKey = z.string().uuid().safeParse(
+    formData.get("submissionKey"),
+  );
+  const submissionKey = parsedSubmissionKey.success
+    ? parsedSubmissionKey.data
+    : randomUUID();
   const parsed = inquirySchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -85,23 +124,64 @@ export async function submitInquiry(
         error = "Please enter a message with at least 10 characters.";
         break;
     }
-    return { error };
+    return { error, submissionKey };
   }
 
   let inquirySaved = false;
+  let newInquirySaved = false;
+  let emailInquiry = parsed.data;
   if (process.env.DATABASE_URL) {
     try {
-      await prisma.inquiry.create({
-        data: {
-          name: parsed.data.name,
-          email: parsed.data.email,
-          phone: parsed.data.phone || null,
-          subject: parsed.data.subject,
-          details: null,
-          message: parsed.data.message,
-          type: "GENERAL",
-        },
+      const existing = await prisma.inquiry.findUnique({
+        where: { submissionKey },
       });
+      if (existing) {
+        if (!isSameInquirySubmission(existing, parsed.data)) {
+          return {
+            error:
+              "This submission was already saved. Review your details before sending a new inquiry.",
+            submissionKey: randomUUID(),
+          };
+        }
+        emailInquiry = emailFieldsFromSavedInquiry(existing);
+      } else {
+        try {
+          await prisma.inquiry.create({
+            data: {
+              submissionKey,
+              name: parsed.data.name,
+              email: parsed.data.email,
+              phone: parsed.data.phone || null,
+              subject: parsed.data.subject,
+              details: null,
+              message: parsed.data.message,
+              type: "GENERAL",
+            },
+          });
+          newInquirySaved = true;
+        } catch (error) {
+          if (
+            !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+            error.code !== "P2002"
+          ) {
+            throw error;
+          }
+          const concurrentSubmission = await prisma.inquiry.findUnique({
+            where: { submissionKey },
+          });
+          if (!concurrentSubmission) {
+            throw error;
+          }
+          if (!isSameInquirySubmission(concurrentSubmission, parsed.data)) {
+            return {
+              error:
+                "This submission was already saved. Review your details before sending a new inquiry.",
+              submissionKey: randomUUID(),
+            };
+          }
+          emailInquiry = emailFieldsFromSavedInquiry(concurrentSubmission);
+        }
+      }
       inquirySaved = true;
     } catch (error) {
       console.error(
@@ -111,9 +191,9 @@ export async function submitInquiry(
     }
   }
 
-  if (inquirySaved) {
+  if (newInquirySaved) {
     try {
-      await sendNewInquiryAdminNotification(parsed.data);
+      await sendNewInquiryAdminNotification(emailInquiry);
     } catch (error) {
       console.error(
         "Admin inquiry notifications could not be delivered.",
@@ -123,7 +203,7 @@ export async function submitInquiry(
   }
 
   try {
-    await sendContactInquiryEmail(parsed.data);
+    await sendContactInquiryEmail(emailInquiry);
   } catch (error) {
     console.error(
       "Contact inquiry email could not be delivered.",
@@ -131,8 +211,9 @@ export async function submitInquiry(
     );
     return {
       error: inquirySaved
-        ? "Your message was saved, but we couldn't email it to our team. Please email annapurnaenterprises1965@gmail.com directly."
+        ? "Your message was saved, but we couldn't email it to our team. Retry safely or email annapurnaenterprises1965@gmail.com directly."
         : "We couldn't email your message to our team. Please try again or email annapurnaenterprises1965@gmail.com directly.",
+      submissionKey,
     };
   }
 
@@ -141,11 +222,13 @@ export async function submitInquiry(
     return {
       success:
         "Your message was emailed to the team, but could not be saved to the inquiry dashboard.",
+      submissionKey,
     };
   }
 
   return {
     success:
       "Thank you. Your message has been emailed to the Annapurna Enterprises team.",
+    submissionKey,
   };
 }
