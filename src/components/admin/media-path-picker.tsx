@@ -193,8 +193,14 @@ export default function MediaPathPicker({
       const response = await fetch("/api/admin/media", {
         method: "POST",
         body,
+        signal: AbortSignal.timeout(60_000),
       });
-      const result: unknown = await response.json();
+      let result: unknown;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The upload server returned an unreadable response.");
+      }
       if (!response.ok) {
         throw new Error(responseError(result, "The image could not be uploaded."));
       }
@@ -213,7 +219,11 @@ export default function MediaPathPicker({
       setUploadSuccess("Image uploaded and selected.");
     } catch (error) {
       setUploadError(
-        error instanceof Error ? error.message : "The image could not be uploaded.",
+        error instanceof DOMException && error.name === "TimeoutError"
+          ? "Upload timed out. Check the media library before retrying."
+          : error instanceof Error
+            ? error.message
+            : "The image could not be uploaded.",
       );
     } finally {
       setUploading(false);
@@ -278,7 +288,10 @@ export default function MediaPathPicker({
                 : "No image selected"}
           </small>
           {selectedFile && (
-            <small className={styles.helperText}>{selectedFile.name} is ready to upload.</small>
+            <small className={styles.helperText}>
+              {selectedFile.name} is a local preview. Upload it to save it to the
+              media library and select it for this story.
+            </small>
           )}
         </div>
       </div>
@@ -300,7 +313,7 @@ export default function MediaPathPicker({
           onClick={() => void uploadSelectedFile()}
           type="button"
         >
-          {uploading ? "Uploading…" : "Upload and use image"}
+          {uploading ? "Uploading…" : "Upload selected image"}
         </button>
       )}
       {value && (
@@ -310,6 +323,9 @@ export default function MediaPathPicker({
           onClick={() => {
             onChange("");
             setFileSelection(null);
+            if (fileInput.current) {
+              fileInput.current.value = "";
+            }
             onSelectionPendingChange?.(false);
             setUploadError("");
             setUploadSuccess("");
@@ -359,6 +375,9 @@ export default function MediaPathPicker({
                     if (event.target.value) {
                       onChange(`/media/${event.target.value}`);
                       setFileSelection(null);
+                      if (fileInput.current) {
+                        fileInput.current.value = "";
+                      }
                       onSelectionPendingChange?.(false);
                       setUploadError("");
                       setUploadSuccess("");

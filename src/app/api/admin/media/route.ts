@@ -166,7 +166,10 @@ export async function POST(request: Request) {
       error instanceof Error ? error.message : "Unknown error",
     );
     return Response.json(
-      { error: "The image could not be stored. Check the server media directory." },
+      {
+        error:
+          "The server could not write to its media folder. Set MEDIA_STORAGE_DIR to a persistent folder writable by the app process.",
+      },
       { status: 500 },
     );
   }

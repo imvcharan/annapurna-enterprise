@@ -546,7 +546,8 @@ function StoryForm({
               {imagePanelOpen && (
                 <div className={styles.markdownInsertPanel}>
                   <p>
-                    Choose or upload an image, then insert it at the text cursor.
+                    Choose an existing image or upload a file. After upload,
+                    click Insert image in story to add it at the editor cursor.
                   </p>
                   <MediaPathPicker
                     label="Inline story image"

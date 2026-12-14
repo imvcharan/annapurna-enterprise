@@ -827,6 +827,7 @@
   background: #fff;
   font: inherit;
   font-size: var(--admin-font-body);
+  font-weight: 400;
 }
 
 .form textarea,
@@ -2352,6 +2353,7 @@
 .mediaPathPicker {
   display: grid;
   gap: 7px;
+  font-weight: 400;
 }
 
 .mediaPathPreviewRow {
@@ -2569,6 +2571,7 @@
   background: #fff;
   font: inherit;
   font-size: var(--admin-font-body);
+  font-weight: 400;
 }
 
 .markdownInsertActions {
@@ -2599,6 +2602,7 @@
   color: #36473c;
   background: #fff;
   font-size: 0.95rem;
+  font-weight: 400;
   line-height: 1.75;
 }
 
@@ -2863,7 +2867,14 @@
 .storyRowActions > button {
   min-height: 32px;
   padding: 0 9px;
+  font-size: var(--admin-font-caption);
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.storyRowActions > a:hover {
+  text-decoration: none;
 }
 
 .storyStatus {

@@ -70,7 +70,9 @@ export async function deleteMediaAsset(
         const path = `/media/${asset.filename}`;
         const [story, partner, revision, documents] = await Promise.all([
           transaction.storyPost.findFirst({
-            where: { imagePath: path },
+            where: {
+              OR: [{ imagePath: path }, { body: { contains: path } }],
+            },
             select: { id: true },
           }),
           transaction.partner.findFirst({
@@ -78,7 +80,12 @@ export async function deleteMediaAsset(
             select: { id: true },
           }),
           transaction.storyRevision.findFirst({
-            where: { snapshot: { path: ["imagePath"], equals: path } },
+            where: {
+              OR: [
+                { snapshot: { path: ["imagePath"], equals: path } },
+                { snapshot: { path: ["body"], string_contains: path } },
+              ],
+            },
             select: { id: true },
           }),
           transaction.cmsDocument.findMany({
@@ -97,7 +104,7 @@ export async function deleteMediaAsset(
         ) {
           return {
             error:
-              "This image is used by a page, story, partner, saved draft, or story revision. Replace those references before deleting it.",
+              "This image is used by a page, story cover or body, partner, saved draft, or story revision. Replace those references before deleting it.",
           };
         }
 

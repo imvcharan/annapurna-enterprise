@@ -78,7 +78,7 @@
 .header h1 {
   margin: 0;
   color: #163d2b;
-  font-size: clamp(2.1rem, 4vw, 3.4rem);
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.05em;
   line-height: 1.08;
