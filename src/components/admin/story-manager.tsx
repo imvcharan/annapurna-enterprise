@@ -298,6 +298,7 @@ function StoryForm({
         <label className={styles.jsonField}>
           <span>Publishing status</span>
           <select
+            name="status"
             onChange={(event) => {
               const nextStatus = event.target.value as typeof status;
               setStatus(nextStatus);
