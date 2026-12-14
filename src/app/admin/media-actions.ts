@@ -1,16 +1,16 @@
 "use server";
 
-import { unlink } from "node:fs/promises";
-import { resolve, sep } from "node:path";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireContentEditor } from "@/lib/admin-session";
 import type { FormState } from "@/lib/form-state";
-import { getMediaStorageDirectory } from "@/lib/media-storage";
+import { getSupabaseMediaBucket } from "@/lib/supabase-media";
 import { prisma } from "@/lib/prisma";
 
 const mediaIdSchema = z.string().trim().min(1).max(64);
+const mediaFilenamePattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
 const mediaNameSchema = z.object({
   id: mediaIdSchema,
   name: z.string().trim().min(1).max(120),
@@ -44,9 +44,9 @@ export async function deleteMediaAsset(
     return { error: "Choose a valid media asset to delete." };
   }
 
-  let directory: string;
+  let mediaBucket: ReturnType<typeof getSupabaseMediaBucket>;
   try {
-    directory = getMediaStorageDirectory();
+    mediaBucket = getSupabaseMediaBucket();
   } catch (error) {
     console.error(
       "Media storage is not configured for deletion.",
@@ -55,7 +55,7 @@ export async function deleteMediaAsset(
     return { error: "Media storage is unavailable; the image was not deleted." };
   }
 
-  let fileRemoved = false;
+  let objectRemoved = false;
   try {
     const deletedAsset = await prisma.$transaction(
       async (transaction) => {
@@ -108,30 +108,35 @@ export async function deleteMediaAsset(
           };
         }
 
-        const destination = resolve(directory, asset.filename);
-        if (!destination.startsWith(`${directory}${sep}`)) {
-          console.error("Stored media filename resolved outside the media directory.");
+        if (!mediaFilenamePattern.test(asset.filename)) {
+          console.error("Stored media filename is invalid.");
           return {
             error: "The image path is invalid. The library entry was not removed.",
           };
         }
 
         try {
-          await unlink(destination);
-          fileRemoved = true;
-        } catch (error) {
-          if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-            fileRemoved = true;
-          } else {
+          const { error: removeError } = await mediaBucket.remove([asset.filename]);
+          if (removeError) {
             console.error(
-              "Media file could not be removed from storage.",
-              error instanceof Error ? error.message : "Unknown error",
+              "Media object could not be removed from Supabase Storage.",
+              removeError,
             );
             return {
               error:
-                "The image file could not be deleted. It remains in the library so you can retry.",
+                "The image could not be deleted from storage. It remains in the library so you can retry.",
             };
           }
+          objectRemoved = true;
+        } catch (error) {
+          console.error(
+            "Media object could not be removed from Supabase Storage.",
+            error instanceof Error ? error.message : "Unknown error",
+          );
+          return {
+            error:
+              "The image could not be deleted from storage. It remains in the library so you can retry.",
+          };
         }
 
         await transaction.mediaAsset.delete({ where: { id: parsedId.data } });
@@ -163,8 +168,8 @@ export async function deleteMediaAsset(
       error instanceof Error ? error.message : "Unknown error",
     );
     return {
-      error: fileRemoved
-        ? "The image file is gone, but its library record could not be removed. Retry to finish deleting it."
+      error: objectRemoved
+        ? "The image was removed from storage, but its library record could not be removed. Retry to finish deleting it."
         : "We couldn't delete this image. Please try again.",
     };
   }

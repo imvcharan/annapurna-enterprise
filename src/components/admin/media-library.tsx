@@ -294,7 +294,7 @@ export default function MediaLibrary({
       <form className={styles.mediaUpload} onSubmit={uploadMedia}>
         <div>
           <strong>Upload a public image</strong>
-          <p>JPG, PNG or WebP · up to 8 MB · images are stored on Hostinger.</p>
+          <p>JPG, PNG or WebP · up to 8 MB · images are stored in Supabase Storage.</p>
         </div>
         <div className={styles.uploadControls}>
           <input

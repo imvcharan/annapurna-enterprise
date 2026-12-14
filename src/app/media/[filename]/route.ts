@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { resolve, sep } from "node:path";
-import { getMediaStorageDirectory } from "@/lib/media-storage";
+import { getSupabaseMediaPublicUrl } from "@/lib/supabase-media";
 import { prisma } from "@/lib/prisma";
 
 const filenamePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
@@ -17,15 +15,15 @@ export async function GET(_request: Request, { params }: MediaRouteContext) {
 
   const asset = await prisma.mediaAsset.findUnique({
     where: { filename },
-    select: { filename: true, contentType: true },
+    select: { filename: true },
   });
   if (!asset) {
     return new Response("Not found", { status: 404 });
   }
 
-  let directory: string;
+  let publicUrl: string;
   try {
-    directory = getMediaStorageDirectory();
+    publicUrl = getSupabaseMediaPublicUrl(asset.filename);
   } catch (error) {
     console.error(
       "Media storage is not configured.",
@@ -33,35 +31,11 @@ export async function GET(_request: Request, { params }: MediaRouteContext) {
     );
     return new Response("Media storage unavailable", { status: 503 });
   }
-  const filePath = resolve(directory, asset.filename);
-  if (!filePath.startsWith(`${directory}${sep}`)) {
-    return new Response("Not found", { status: 404 });
-  }
-
-  let file: Buffer;
-  try {
-    file = await readFile(filePath);
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "ENOENT"
-    ) {
-      return new Response("Not found", { status: 404 });
-    }
-    console.error(
-      "A media asset could not be read.",
-      error instanceof Error ? error.message : "Unknown error",
-    );
-    return new Response("Media unavailable", { status: 500 });
-  }
-
-  return new Response(new Uint8Array(file), {
+  return new Response(null, {
+    status: 307,
     headers: {
-      "Content-Type": asset.contentType,
+      Location: publicUrl,
       "Cache-Control": "public, max-age=31536000, immutable",
-      "X-Content-Type-Options": "nosniff",
     },
   });
 }

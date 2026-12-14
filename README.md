@@ -68,12 +68,22 @@ search the complete image library.
 
 ### Media storage
 
-Local development defaults to `public/uploads`, which is git-ignored.
-Production requires `MEDIA_STORAGE_DIR` to be an absolute path on persistent
-Hostinger storage outside temporary deployment/release directories. Create the
-directory and grant the app process read/write access before deploying. Uploaded
-files are served from `/media/<filename>`; the database stores metadata, not
-the image bytes.
+Media images are stored in Supabase Storage, while Prisma stores their metadata.
+The checked-in database migration creates a **public** bucket named `site-media`
+in the same Supabase project used by the application database. Apply it with
+`npm run db:migrate`. Public read access is required because published pages
+display these images to visitors; uploads and deletes are performed only by the
+server.
+
+Set `SUPABASE_URL` to the project URL and `SUPABASE_SERVICE_ROLE_KEY` to the
+project's server-side service-role key in the local environment and production
+host settings. Never expose this key through a `NEXT_PUBLIC_` variable or commit
+it to source control. The stable `/media/<filename>` URLs redirect to their
+registered objects in Supabase Storage, so existing page and story references
+remain unchanged. Images copied manually into the old Hostinger folder are not
+registered in the media library. Existing files on the old filesystem are not
+copied automatically; re-upload those images through the admin dashboard and
+update their page or story references after deploying this change.
 
 ## Contact email delivery
 

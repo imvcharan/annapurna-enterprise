@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import { extname, posix, resolve, sep } from "node:path";
+import { extname, posix } from "node:path";
 import { z } from "zod";
 import { getAdminUser } from "@/lib/admin-session";
-import { getMediaStorageDirectory } from "@/lib/media-storage";
+import { getSupabaseMediaBucket } from "@/lib/supabase-media";
 import { prisma } from "@/lib/prisma";
 
 const mediaQuerySchema = z.object({
@@ -138,39 +137,50 @@ export async function POST(request: Request) {
   }
 
   const filename = `${randomUUID()}.${type.extension}`;
-  let directory: string;
+  let mediaBucket: ReturnType<typeof getSupabaseMediaBucket>;
   try {
-    directory = getMediaStorageDirectory();
+    mediaBucket = getSupabaseMediaBucket();
   } catch (error) {
     console.error(
       "Media storage is not configured.",
       error instanceof Error ? error.message : "Unknown error",
     );
     return Response.json(
-      { error: "Persistent media storage is not configured on this server." },
+      { error: "Supabase media storage is not configured on this server." },
       { status: 503 },
     );
   }
 
-  const destination = resolve(directory, filename);
-  if (!destination.startsWith(`${directory}${sep}`)) {
-    return Response.json({ error: "Invalid media filename." }, { status: 400 });
-  }
-
   try {
-    await mkdir(directory, { recursive: true });
-    await writeFile(destination, bytes, { flag: "wx", mode: 0o640 });
+    const { error: uploadError } = await mediaBucket.upload(filename, candidate, {
+      cacheControl: "31536000",
+      contentType: candidate.type,
+      upsert: false,
+    });
+    if (uploadError) {
+      console.error(
+        "Uploaded media could not be written to Supabase Storage.",
+        uploadError,
+      );
+      return Response.json(
+        {
+          error:
+            "The image could not be stored. Check the Supabase Storage configuration and retry.",
+        },
+        { status: 502 },
+      );
+    }
   } catch (error) {
     console.error(
-      "Uploaded media could not be written to storage.",
+      "Uploaded media could not be sent to Supabase Storage.",
       error instanceof Error ? error.message : "Unknown error",
     );
     return Response.json(
       {
         error:
-          "The server could not write to its media folder. Set MEDIA_STORAGE_DIR to a persistent folder writable by the app process.",
+          "The image could not be stored. Check the Supabase connection and retry.",
       },
-      { status: 500 },
+      { status: 502 },
     );
   }
 
@@ -219,10 +229,16 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     try {
-      await unlink(destination);
+      const { error: cleanupError } = await mediaBucket.remove([filename]);
+      if (cleanupError) {
+        console.error(
+          "An unregistered Supabase media object could not be removed after upload failure.",
+          cleanupError,
+        );
+      }
     } catch (cleanupError) {
       console.error(
-        "An unregistered media file could not be removed after upload failure.",
+        "An unregistered Supabase media object could not be removed after upload failure.",
         cleanupError instanceof Error
           ? cleanupError.message
           : "Unknown error",
